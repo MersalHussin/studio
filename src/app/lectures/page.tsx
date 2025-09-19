@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { getLectureGroups, getLecturesByGroupId } from "@/lib/lecture-service";
+import { getLectureGroups } from "@/lib/lecture-service";
 import type { Lecture, LectureGroup } from "@/lib/types";
 import { Search, Loader2 } from "lucide-react";
 import Image from "next/image";
@@ -45,7 +45,7 @@ export default function LecturesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [lectureGroups, setLectureGroups] = useState<LectureGroup[]>([]);
   const [loadingGroups, setLoadingGroups] = useState(true);
-  const { user, loading: authLoading } = useAuth();
+  const { user, userData, loading: authLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -63,15 +63,17 @@ export default function LecturesPage() {
   }, [user, authLoading, router]);
 
 
-  if (authLoading || !user) {
+  if (authLoading || !user || !userData) {
     return (
       <div className="flex justify-center items-center h-screen">
         <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }
+  
+  const userFilteredGroups = lectureGroups.filter(group => group.academicYear === userData.academicYear);
 
-  const filteredGroups = lectureGroups.map(group => ({
+  const searchFilteredGroups = userFilteredGroups.map(group => ({
     ...group,
     lectures: group.lectures.filter(lecture =>
       lecture.title.toLowerCase().includes(searchTerm.toLowerCase())
@@ -81,9 +83,9 @@ export default function LecturesPage() {
   return (
     <div className="container mx-auto px-4 py-12">
       <div className="text-center mb-12">
-        <h1 className="text-4xl font-bold">المحاضرات الدراسية</h1>
+        <h1 className="text-4xl font-bold">محاضرات {userData.academicYear}</h1>
         <p className="text-lg text-muted-foreground mt-2">
-          تصفح المحاضرات وابدأ رحلتك التعليمية.
+          تصفح المحاضرات المخصصة لك وابدأ رحلتك التعليمية.
         </p>
       </div>
 
@@ -103,14 +105,14 @@ export default function LecturesPage() {
          <div className="flex justify-center items-center h-64">
             <Loader2 className="h-8 w-8 animate-spin" />
          </div>
-      ) : (
-        <Accordion type="multiple" defaultValue={filteredGroups.map(g => g.id || '')} className="w-full max-w-4xl mx-auto">
-            {filteredGroups.map((group) => (
+      ) : searchFilteredGroups.length > 0 ? (
+        <Accordion type="multiple" defaultValue={searchFilteredGroups.map(g => g.id || '')} className="w-full max-w-4xl mx-auto">
+            {searchFilteredGroups.map((group) => (
             <AccordionItem value={group.id || ''} key={group.id}>
                 <AccordionTrigger className="text-xl font-bold">
                     <div className="flex items-center gap-4">
-                        <Badge variant="secondary">{group.academicYear}</Badge>
-                        <span>{group.mainTitle} - {group.semester}</span>
+                        <Badge variant="secondary">{group.semester}</Badge>
+                        <span>{group.mainTitle}</span>
                     </div>
                 </AccordionTrigger>
                 <AccordionContent>
@@ -127,6 +129,11 @@ export default function LecturesPage() {
             </AccordionItem>
             ))}
         </Accordion>
+      ) : (
+        <div className="text-center text-muted-foreground py-8">
+            <p>لا توجد محاضرات متاحة لفرقتك الدراسية حاليًا.</p>
+            <p>يمكنك تعديل فرقتك الدراسية من <Link href="/profile" className="text-primary underline">صفحتك الشخصية</Link> لعرض محاضرات أخرى.</p>
+        </div>
       )}
     </div>
   );
