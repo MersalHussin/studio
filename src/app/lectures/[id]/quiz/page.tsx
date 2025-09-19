@@ -206,7 +206,7 @@ export default function QuizPage({ params }: { params: { id: string } }) {
   const [lecture, setLecture] = useState<Lecture | null | undefined>(undefined);
   const router = useRouter();
   const { user, userData, loading: authLoading } = useAuth();
-  const id = params.id;
+  const { id } = params;
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -249,6 +249,7 @@ export default function QuizPage({ params }: { params: { id: string } }) {
                         </Button>
                         <Button asChild>
                             <Link href="/profile">الذهاب للملف الشخصي</Link>
+
                         </Button>
                     </div>
                 </CardContent>
