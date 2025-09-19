@@ -2,10 +2,22 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow users to read, create, and update their own user document
+
+    // Rules for user profiles
     match /users/{userId} {
-      allow read, update: if request.auth != null && request.auth.uid == userId;
+      // Any authenticated user can create their own user document
       allow create: if request.auth != null;
+      // Users can only read and update their own document
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Rules for lecture groups
+    match /lectureGroups/{groupId} {
+      // Any authenticated user can read the lecture groups and lectures
+      allow get, list: if request.auth != null;
+      
+      // Only admins can create, update, or delete lecture groups
+      allow create, update, delete: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
   }
 }
