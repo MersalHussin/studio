@@ -63,7 +63,7 @@ const lectureSchema = z.object({
     title: z.string().min(1, "العنوان مطلوب"),
     description: z.string().min(1, "الوصف مطلوب"),
     pdfUrl: z.string().optional(),
-    image: z.string().optional(), // Now optional
+    image: z.string().optional(),
     quiz: z.array(quizQuestionSchema).default([]),
 });
 
@@ -101,12 +101,13 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
   
     async function onSubmit(values: z.infer<typeof lectureGroupSchema>) {
         try {
+            const finalImageUrl = values.imageUrl || undefined;
             // Populate the image for each lecture from the group's imageUrl
             const lecturesWithImage = values.lectures.map(lecture => ({
                 ...lecture,
-                image: values.imageUrl || undefined
+                image: finalImageUrl
             }));
-            const groupData = { ...values, lectures: lecturesWithImage, imageUrl: values.imageUrl || undefined };
+            const groupData = { ...values, lectures: lecturesWithImage, imageUrl: finalImageUrl };
 
             if (group?.id) {
                 await updateLectureGroup({ ...groupData, id: group.id });
@@ -125,7 +126,7 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
 
     const handleAddLecture = () => {
         const newLectureId = `lecture_${new Date().getTime()}`;
-        append({ id: newLectureId, title: '', description: '', pdfUrl: '', image: '', quiz: [] });
+        append({ id: newLectureId, title: '', description: '', pdfUrl: '', image: undefined, quiz: [] });
         // Automatically open the newly added lecture
         setActiveAccordionItem(newLectureId);
     }
@@ -416,5 +417,3 @@ export default function AdminPage() {
     </div>
   );
 }
-
-    
