@@ -208,13 +208,12 @@ export default function QuizPage({ params }: { params: { id: string } }) {
   const { user, userData, loading: authLoading } = useAuth();
   
   useEffect(() => {
-    const id = params.id;
     if (!authLoading && !user) {
       router.push('/login');
     } else {
         const fetchLecture = async () => {
-            if (id) {
-                const foundLecture = await getLectureById(id);
+            if (params.id) {
+                const foundLecture = await getLectureById(params.id);
                 setLecture(foundLecture);
             }
         }
