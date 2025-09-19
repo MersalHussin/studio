@@ -18,7 +18,7 @@ function LectureCard({ lecture }: { lecture: Lecture }) {
     <Link href={`/lectures/${lecture.id}`}>
       <Card className="overflow-hidden h-full flex flex-col group hover:shadow-xl transition-shadow duration-300">
         <CardHeader className="p-0">
-          <div className="aspect-video overflow-hidden relative">
+          <div className="aspect-video overflow-hidden relative bg-muted">
              {lecture.image && (
               <Image
                 src={lecture.image}

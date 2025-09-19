@@ -71,7 +71,7 @@ const lectureGroupSchema = z.object({
     mainTitle: z.string().min(1, "العنوان الرئيسي مطلوب"),
     academicYear: z.string().min(1, "الفرقة الدراسية مطلوبة"),
     semester: z.string().min(1, "الفصل الدراسي مطلوب"),
-    imageUrl: z.string().url("رابط الصورة غير صالح"),
+    imageUrl: z.string().url("رابط الصورة غير صالح").or(z.literal('')),
     lectures: z.array(lectureSchema).default([])
 });
 
