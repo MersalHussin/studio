@@ -25,14 +25,15 @@ function getGoogleDriveEmbedUrl(url: string): string | null {
 
 export default function LecturePage({ params }: { params: { id: string } }) {
   const [lecture, setLecture] = useState<Lecture | null | undefined>(undefined);
-  
+  const { id } = params;
+
   useEffect(() => {
     const fetchLecture = async () => {
-        const foundLecture = await getLectureById(params.id);
+        const foundLecture = await getLectureById(id);
         setLecture(foundLecture);
     }
     fetchLecture();
-  }, [params.id]);
+  }, [id]);
 
 
   if (lecture === undefined) {

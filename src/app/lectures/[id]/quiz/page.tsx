@@ -1,3 +1,4 @@
+
 "use client";
 
 import { notFound, useRouter } from "next/navigation";
@@ -30,18 +31,19 @@ export default function QuizPage({ params }: { params: { id: string } }) {
   const { toast } = useToast();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  
+  const { id } = params;
+
   useEffect(() => {
     if (!authLoading && !user) {
       router.push('/login');
     } else {
         const fetchLecture = async () => {
-            const foundLecture = await getLectureById(params.id);
+            const foundLecture = await getLectureById(id);
             setLecture(foundLecture);
         }
         fetchLecture();
     }
-  }, [user, authLoading, router, params.id]);
+  }, [user, authLoading, router, id]);
 
   if (lecture === undefined || authLoading || !user) {
     return <div className="flex justify-center items-center h-screen"><Loader2 className="h-8 w-8 animate-spin" /></div>
