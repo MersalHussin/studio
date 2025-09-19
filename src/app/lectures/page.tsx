@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getLectureGroups } from "@/lib/lecture-service";
-import type { Lecture, LectureGroup } from "@/lib/types";
+import type { Lecture, LectureGroup, Semester } from "@/lib/types";
 import { Search, Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 function LectureCard({ lecture }: { lecture: Lecture }) {
   const lectureImage = PlaceHolderImages.find(img => img.id === lecture.image);
@@ -45,6 +46,7 @@ export default function LecturesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [lectureGroups, setLectureGroups] = useState<LectureGroup[]>([]);
   const [loadingGroups, setLoadingGroups] = useState(true);
+  const [selectedSemester, setSelectedSemester] = useState<Semester>("الأول");
   const { user, userData, loading: authLoading } = useAuth();
   const router = useRouter();
 
@@ -71,7 +73,9 @@ export default function LecturesPage() {
     );
   }
   
-  const userFilteredGroups = lectureGroups.filter(group => group.academicYear === userData.academicYear);
+  const userFilteredGroups = lectureGroups.filter(
+      (group) => group.academicYear === userData.academicYear && group.semester === selectedSemester
+  );
 
   const searchFilteredGroups = userFilteredGroups.map(group => ({
     ...group,
@@ -80,25 +84,36 @@ export default function LecturesPage() {
     )
   })).filter(group => group.lectures.length > 0 || searchTerm.length === 0);
 
+  const semesterHasContent = lectureGroups.some(group => group.academicYear === userData.academicYear && group.semester === selectedSemester);
+
+
   return (
     <div className="container mx-auto px-4 py-12">
-      <div className="text-center mb-12">
+      <div className="text-center mb-8">
         <h1 className="text-4xl font-bold">محاضرات {userData.academicYear}</h1>
         <p className="text-lg text-muted-foreground mt-2">
           تصفح المحاضرات المخصصة لك وابدأ رحلتك التعليمية.
         </p>
       </div>
 
-      <div className="max-w-md mx-auto mb-8">
-        <div className="relative">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input
-            placeholder="ابحث باسم المحاضرة..."
-            className="pr-10"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+      <div className="flex flex-col items-center gap-8 mb-8">
+        <div className="max-w-md w-full">
+          <div className="relative">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input
+              placeholder="ابحث باسم المحاضرة..."
+              className="pr-10"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
         </div>
+        <Tabs defaultValue="الأول" onValueChange={(value) => setSelectedSemester(value as Semester)}>
+            <TabsList>
+                <TabsTrigger value="الأول">الفصل الدراسي الأول</TabsTrigger>
+                <TabsTrigger value="الثاني">الفصل الدراسي الثاني</TabsTrigger>
+            </TabsList>
+        </Tabs>
       </div>
 
       {loadingGroups ? (
@@ -111,7 +126,6 @@ export default function LecturesPage() {
             <AccordionItem value={group.id || ''} key={group.id}>
                 <AccordionTrigger className="text-xl font-bold">
                     <div className="flex items-center gap-4">
-                        <Badge variant="secondary">{group.semester}</Badge>
                         <span>{group.mainTitle}</span>
                     </div>
                 </AccordionTrigger>
@@ -131,8 +145,11 @@ export default function LecturesPage() {
         </Accordion>
       ) : (
         <div className="text-center text-muted-foreground py-8">
-            <p>لا توجد محاضرات متاحة لفرقتك الدراسية حاليًا.</p>
-            <p>يمكنك تعديل فرقتك الدراسية من <Link href="/profile" className="text-primary underline">صفحتك الشخصية</Link> لعرض محاضرات أخرى.</p>
+            {semesterHasContent ? (
+                <p>لا توجد محاضرات تطابق بحثك.</p>
+            ) : (
+                <p>لا يوجد محتوى متاح للفصل الدراسي {selectedSemester} حاليًا.</p>
+            )}
         </div>
       )}
     </div>
