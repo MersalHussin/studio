@@ -8,26 +8,22 @@ import type { Lecture, LectureGroup, Semester } from "@/lib/types";
 import { Search, Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 function LectureCard({ lecture }: { lecture: Lecture }) {
-  const lectureImage = PlaceHolderImages.find(img => img.id === lecture.image);
   return (
     <Link href={`/lectures/${lecture.id}`}>
       <Card className="overflow-hidden h-full flex flex-col group hover:shadow-xl transition-shadow duration-300">
         <CardHeader className="p-0">
-          <div className="aspect-video overflow-hidden">
-             {lectureImage && (
+          <div className="aspect-video overflow-hidden relative">
+             {lecture.image && (
               <Image
-                src={lectureImage.imageUrl}
-                alt={lectureImage.description}
-                width={400}
-                height={250}
-                data-ai-hint={lectureImage.imageHint}
+                src={lecture.image}
+                alt={lecture.title}
+                fill
                 className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
               />
             )}

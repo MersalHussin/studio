@@ -63,7 +63,7 @@ const lectureSchema = z.object({
     title: z.string().min(1, "العنوان مطلوب"),
     description: z.string().min(1, "الوصف مطلوب"),
     pdfUrl: z.string().url("رابط PDF غير صالح"),
-    image: z.string().default('lecture-1'), // Default placeholder
+    image: z.string().default(''), // Will be populated from the group's imageUrl
     quiz: z.array(quizQuestionSchema).default([]),
 });
 
@@ -71,6 +71,7 @@ const lectureGroupSchema = z.object({
     mainTitle: z.string().min(1, "العنوان الرئيسي مطلوب"),
     academicYear: z.string().min(1, "الفرقة الدراسية مطلوبة"),
     semester: z.string().min(1, "الفصل الدراسي مطلوب"),
+    imageUrl: z.string().url("رابط الصورة غير صالح"),
     lectures: z.array(lectureSchema).default([])
 });
 
@@ -86,6 +87,7 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
         mainTitle: "",
         academicYear: "الأولى",
         semester: "الأول",
+        imageUrl: "",
         lectures: [],
       },
     });
@@ -99,14 +101,21 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
   
     async function onSubmit(values: z.infer<typeof lectureGroupSchema>) {
         try {
+            // Populate the image for each lecture from the group's imageUrl
+            const lecturesWithImage = values.lectures.map(lecture => ({
+                ...lecture,
+                image: values.imageUrl
+            }));
+            const groupData = { ...values, lectures: lecturesWithImage };
+
             if (group?.id) {
-                await updateLectureGroup({ ...values, id: group.id });
+                await updateLectureGroup({ ...groupData, id: group.id });
                 toast({ title: "تم تحديث المجموعة بنجاح!" });
             } else {
-                await addLectureGroup(values);
+                await addLectureGroup(groupData);
                 toast({ title: "تم إضافة المجموعة بنجاح!" });
             }
-            onSave({ ...values, id: group?.id });
+            onSave({ ...groupData, id: group?.id });
             closeDialog();
         } catch (error) {
             console.error("Error saving lecture group", error);
@@ -116,7 +125,7 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
 
     const handleAddLecture = () => {
         const newLectureId = `lecture_${new Date().getTime()}`;
-        append({ id: newLectureId, title: '', description: '', pdfUrl: '', image: 'lecture-1', quiz: [] });
+        append({ id: newLectureId, title: '', description: '', pdfUrl: '', image: '', quiz: [] });
         // Automatically open the newly added lecture
         setActiveAccordionItem(newLectureId);
     }
@@ -133,6 +142,9 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
             <div className="max-h-[70vh] overflow-y-auto p-4 space-y-4">
                 <FormField control={form.control} name="mainTitle" render={({ field }) => (
                     <FormItem><FormLabel>عنوان المجموعة</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                 <FormField control={form.control} name="imageUrl" render={({ field }) => (
+                    <FormItem><FormLabel>رابط صورة المجموعة</FormLabel><FormControl><Input {...field} placeholder="https://example.com/image.jpg" /></FormControl><FormMessage /></FormItem>
                 )} />
                 <div className="grid grid-cols-2 gap-4">
                     <FormField control={form.control} name="academicYear" render={({ field }) => (
