@@ -7,6 +7,15 @@ export type NavLink = {
 export type AcademicYear = 'الأولى' | 'الثانية' | 'الثالثة' | 'الرابعة';
 export type Semester = 'الأول' | 'الثاني';
 
+export type UserData = {
+    uid: string;
+    displayName: string;
+    email: string;
+    academicYear: AcademicYear;
+    earnedBadges: string[];
+    isAdmin?: boolean;
+};
+
 export type User = {
   id: string;
   name: string;
