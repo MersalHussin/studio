@@ -206,9 +206,9 @@ export default function QuizPage({ params }: { params: { id: string } }) {
   const [lecture, setLecture] = useState<Lecture | null | undefined>(undefined);
   const router = useRouter();
   const { user, userData, loading: authLoading } = useAuth();
-  const { id } = params;
-
+  
   useEffect(() => {
+    const id = params.id;
     if (!authLoading && !user) {
       router.push('/login');
     } else {
@@ -220,7 +220,7 @@ export default function QuizPage({ params }: { params: { id: string } }) {
         }
         fetchLecture();
     }
-  }, [user, authLoading, router, id]);
+  }, [user, authLoading, router, params.id]);
   
   if (lecture === undefined || authLoading || !user || !userData) {
     return <div className="flex justify-center items-center h-screen"><Loader2 className="h-8 w-8 animate-spin" /></div>
