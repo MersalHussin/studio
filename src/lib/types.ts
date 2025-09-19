@@ -45,7 +45,7 @@ export type LectureGroup = {
   mainTitle: string;
   academicYear: AcademicYear;
   semester: Semester;
-  imageUrl: string; // URL for the group's image
+  imageUrl?: string; // URL for the group's image, now optional
   lectures: Lecture[];
 }
 export type Article = {

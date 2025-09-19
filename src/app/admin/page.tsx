@@ -104,9 +104,9 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
             // Populate the image for each lecture from the group's imageUrl
             const lecturesWithImage = values.lectures.map(lecture => ({
                 ...lecture,
-                image: values.imageUrl || '' // Keep it as an empty string for Firestore
+                image: values.imageUrl || undefined
             }));
-            const groupData = { ...values, lectures: lecturesWithImage, imageUrl: values.imageUrl || '' };
+            const groupData = { ...values, lectures: lecturesWithImage, imageUrl: values.imageUrl || undefined };
 
             if (group?.id) {
                 await updateLectureGroup({ ...groupData, id: group.id });
