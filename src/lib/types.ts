@@ -36,7 +36,7 @@ export type Lecture = {
   title: string;
   description: string;
   pdfUrl: string;
-  image: string; // Now a URL, not a placeholder ID
+  image?: string; // Now an optional URL, not a placeholder ID
   quiz: QuizQuestion[];
 };
 
@@ -55,3 +55,5 @@ export type Article = {
   content: string;
   image: string; // Placeholder image ID
 };
+
+    

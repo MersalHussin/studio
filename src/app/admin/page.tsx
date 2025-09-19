@@ -63,7 +63,7 @@ const lectureSchema = z.object({
     title: z.string().min(1, "العنوان مطلوب"),
     description: z.string().min(1, "الوصف مطلوب"),
     pdfUrl: z.string().optional(),
-    image: z.string().default(''), // Will be populated from the group's imageUrl
+    image: z.string().optional(), // Now optional
     quiz: z.array(quizQuestionSchema).default([]),
 });
 
@@ -104,7 +104,7 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
             // Populate the image for each lecture from the group's imageUrl
             const lecturesWithImage = values.lectures.map(lecture => ({
                 ...lecture,
-                image: values.imageUrl || ''
+                image: values.imageUrl || '' // Keep it as an empty string for Firestore
             }));
             const groupData = { ...values, lectures: lecturesWithImage, imageUrl: values.imageUrl || '' };
 
