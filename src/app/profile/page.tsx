@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ACADEMIC_YEARS } from "@/lib/constants";
 import { LECTURES } from "@/lib/data";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Award, Edit, User as UserIcon, Loader2 } from "lucide-react";
+import { Award, Edit, User as UserIcon, Loader2, BookOpen } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import Link from "next/link";
 
 const profileSchema = z.object({
   academicYear: z.string(),
@@ -156,7 +157,15 @@ export default function ProfilePage() {
                   ))}
                 </div>
               ) : (
-                <p className="text-muted-foreground text-center py-8">لم تحصل على أي شارات بعد. ابدأ بحل الاختبارات!</p>
+                <div className="text-center py-8">
+                    <p className="text-muted-foreground mb-4">لم تحصل على أي شارات بعد. ابدأ رحلتك الآن!</p>
+                    <Button asChild>
+                        <Link href="/lectures">
+                            <BookOpen className="w-4 h-4 ml-2"/>
+                            اكتشف المحاضرات
+                        </Link>
+                    </Button>
+                </div>
               )}
             </CardContent>
           </Card>
