@@ -206,15 +206,17 @@ export default function QuizPage({ params }: { params: { id: string } }) {
   const [lecture, setLecture] = useState<Lecture | null | undefined>(undefined);
   const router = useRouter();
   const { user, userData, loading: authLoading } = useAuth();
-  const { id } = params;
+  const id = params.id;
 
   useEffect(() => {
     if (!authLoading && !user) {
       router.push('/login');
     } else {
         const fetchLecture = async () => {
-            const foundLecture = await getLectureById(id);
-            setLecture(foundLecture);
+            if (id) {
+                const foundLecture = await getLectureById(id);
+                setLecture(foundLecture);
+            }
         }
         fetchLecture();
     }
@@ -261,5 +263,3 @@ export default function QuizPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
-
-    
