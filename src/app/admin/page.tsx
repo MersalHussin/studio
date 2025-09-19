@@ -38,8 +38,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { LectureGroup } from "@/lib/types";
-import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical } from "lucide-react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical, FileQuestion } from "lucide-react";
+import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { ACADEMIC_YEARS } from "@/lib/constants";
@@ -47,6 +47,15 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { addLectureGroup, deleteLectureGroup, getLectureGroups, updateLectureGroup, seedLectures } from "@/lib/lecture-service";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Separator } from "@/components/ui/separator";
+
+const quizQuestionSchema = z.object({
+    id: z.string().default(() => `question_${new Date().getTime()}`),
+    question: z.string().min(1, "نص السؤال مطلوب"),
+    options: z.array(z.string().min(1, "خيار الإجابة مطلوب")).length(4, "يجب توفير 4 خيارات"),
+    correctAnswer: z.string().min(1, "يجب تحديد الإجابة الصحيحة"),
+});
 
 const lectureSchema = z.object({
     id: z.string().default(() => `lecture_${new Date().getTime()}`),
@@ -54,6 +63,7 @@ const lectureSchema = z.object({
     description: z.string().min(1, "الوصف مطلوب"),
     pdfUrl: z.string().url("رابط PDF غير صالح"),
     image: z.string().default('lecture-1'), // Default placeholder
+    quiz: z.array(quizQuestionSchema).default([]),
 });
 
 const lectureGroupSchema = z.object({
@@ -68,7 +78,10 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
     const { toast } = useToast();
     const form = useForm<z.infer<typeof lectureGroupSchema>>({
       resolver: zodResolver(lectureGroupSchema),
-      defaultValues: group || {
+      defaultValues: group ? {
+          ...group,
+          lectures: group.lectures.map(l => ({...l, quiz: l.quiz || []})) // Ensure quiz is an array
+      } : {
         mainTitle: "",
         academicYear: "الأولى",
         semester: "الأول",
@@ -102,7 +115,7 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
 
     const handleAddLecture = () => {
         const newLectureId = `lecture_${new Date().getTime()}`;
-        append({ id: newLectureId, title: '', description: '', pdfUrl: '', image: 'lecture-1' });
+        append({ id: newLectureId, title: '', description: '', pdfUrl: '', image: 'lecture-1', quiz: [] });
         // Automatically open the newly added lecture
         setActiveAccordionItem(newLectureId);
     }
@@ -113,10 +126,10 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
             <DialogHeader>
                 <DialogTitle>{group ? 'تعديل مجموعة المحاضرات' : 'إضافة مجموعة محاضرات'}</DialogTitle>
                 <DialogDescription>
-                    أدر مجموعة محاضرات كاملة بما في ذلك المحاضرات الفردية بداخلها.
+                    أدر مجموعة محاضرات كاملة بما في ذلك المحاضرات الفردية والاختبارات بداخلها.
                 </DialogDescription>
             </DialogHeader>
-            <div className="max-h-[60vh] overflow-y-auto p-4 space-y-4">
+            <div className="max-h-[70vh] overflow-y-auto p-4 space-y-4">
                 <FormField control={form.control} name="mainTitle" render={({ field }) => (
                     <FormItem><FormLabel>عنوان المجموعة</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
@@ -149,34 +162,7 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
                         onValueChange={setActiveAccordionItem}
                     >
                         {fields.map((field, index) => (
-                            <AccordionItem value={field.id} key={field.id} className="border-b-0 border rounded-md mb-2 overflow-hidden">
-                                <div className="flex items-center bg-slate-50">
-                                    <AccordionTrigger className="p-3 hover:no-underline flex-1">
-                                        <div className="flex items-center gap-2 w-full">
-                                            <GripVertical className="h-5 w-5 text-muted-foreground" />
-                                            <span className="font-medium text-sm flex-1 text-right truncate">
-                                                {form.watch(`lectures.${index}.title`) || 'محاضرة جديدة'}
-                                            </span>
-                                        </div>
-                                    </AccordionTrigger>
-                                     <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 mr-2" onClick={(e) => { e.stopPropagation(); remove(index);}}>
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                                <AccordionContent className="p-4 pt-2">
-                                     <div className="space-y-3">
-                                        <FormField control={form.control} name={`lectures.${index}.title`} render={({ field }) => (
-                                            <FormItem><FormLabel>عنوان المحاضرة</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                        )} />
-                                        <FormField control={form.control} name={`lectures.${index}.description`} render={({ field }) => (
-                                            <FormItem><FormLabel>الوصف</FormLabel><FormControl><Textarea {...field} rows={2} /></FormControl><FormMessage /></FormItem>
-                                        )} />
-                                        <FormField control={form.control} name={`lectures.${index}.pdfUrl`} render={({ field }) => (
-                                            <FormItem><FormLabel>رابط PDF</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                        )} />
-                                    </div>
-                                </AccordionContent>
-                            </AccordionItem>
+                            <LectureAccordionItem key={field.id} lectureIndex={index} form={form} removeLecture={remove} />
                         ))}
                     </Accordion>
                      <Button type="button" variant="outline" size="sm" onClick={handleAddLecture}>
@@ -192,6 +178,104 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
         </Form>
     )
 }
+
+function LectureAccordionItem({ lectureIndex, form, removeLecture }: { lectureIndex: number, form: any, removeLecture: (index: number) => void }) {
+    const lecture = form.watch(`lectures.${lectureIndex}`);
+    const { fields, append, remove } = useFieldArray({
+        control: form.control,
+        name: `lectures.${lectureIndex}.quiz`,
+    });
+
+    const handleAddQuestion = () => {
+        append({ id: `question_${new Date().getTime()}`, question: '', options: ['', '', '', ''], correctAnswer: '' });
+    };
+
+    const options = form.watch(`lectures.${lectureIndex}.quiz`)?.flatMap((q:any, qi:number) => {
+        return form.watch(`lectures.${lectureIndex}.quiz.${qi}.options`) || [];
+    }) || [];
+
+
+    return (
+        <AccordionItem value={lecture.id} className="border-b-0 border rounded-md mb-2 overflow-hidden">
+            <div className="flex items-center bg-slate-50">
+                <AccordionTrigger className="p-3 hover:no-underline flex-1">
+                    <div className="flex items-center gap-2 w-full">
+                        <GripVertical className="h-5 w-5 text-muted-foreground" />
+                        <span className="font-medium text-sm flex-1 text-right truncate">
+                            {lecture.title || 'محاضرة جديدة'}
+                        </span>
+                    </div>
+                </AccordionTrigger>
+                <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 mr-2" onClick={(e) => { e.stopPropagation(); removeLecture(lectureIndex);}}>
+                    <Trash2 className="h-4 w-4" />
+                </Button>
+            </div>
+            <AccordionContent className="p-4 pt-2">
+                 <div className="space-y-4">
+                    <FormField control={form.control} name={`lectures.${lectureIndex}.title`} render={({ field }) => (
+                        <FormItem><FormLabel>عنوان المحاضرة</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name={`lectures.${lectureIndex}.description`} render={({ field }) => (
+                        <FormItem><FormLabel>الوصف</FormLabel><FormControl><Textarea {...field} rows={2} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name={`lectures.${lectureIndex}.pdfUrl`} render={({ field }) => (
+                        <FormItem><FormLabel>رابط PDF</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    
+                    <Separator />
+
+                    <div className="space-y-3">
+                        <h4 className="font-medium flex items-center gap-2"><FileQuestion className="h-5 w-5 text-primary" /> أسئلة الاختبار</h4>
+                        {fields.map((field, questionIndex) => (
+                            <Card key={field.id} className="p-4 bg-slate-50/50">
+                                <div className="space-y-3">
+                                    <div className="flex justify-between items-start">
+                                        <FormField control={form.control} name={`lectures.${lectureIndex}.quiz.${questionIndex}.question`} render={({ field }) => (
+                                            <FormItem className="flex-grow"><FormLabel>السؤال {questionIndex + 1}</FormLabel><FormControl><Textarea {...field} rows={1} placeholder="نص السؤال..." /></FormControl><FormMessage /></FormItem>
+                                        )} />
+                                        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 mr-2 shrink-0" onClick={() => remove(questionIndex)}>
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {[0, 1, 2, 3].map(optionIndex => (
+                                             <FormField key={optionIndex} control={form.control} name={`lectures.${lectureIndex}.quiz.${questionIndex}.options.${optionIndex}`} render={({ field }) => (
+                                                <FormItem><FormControl><Input {...field} placeholder={`الخيار ${optionIndex + 1}`} /></FormControl><FormMessage /></FormItem>
+                                             )} />
+                                        ))}
+                                    </div>
+                                    <Controller
+                                        control={form.control}
+                                        name={`lectures.${lectureIndex}.quiz.${questionIndex}.correctAnswer`}
+                                        render={({ field }) => (
+                                            <RadioGroup onValueChange={field.onChange} value={field.value} className="grid grid-cols-2 lg:grid-cols-4 gap-2 pt-2">
+                                                 <FormLabel className="col-span-full text-sm">الإجابة الصحيحة:</FormLabel>
+                                                {form.watch(`lectures.${lectureIndex}.quiz.${questionIndex}.options`).map((option: string, optionIdx: number) => (
+                                                    <FormItem key={optionIdx} className="flex items-center space-x-2 space-y-0 rtl:space-x-reverse bg-white border p-2 rounded-md">
+                                                        <FormControl>
+                                                            <RadioGroupItem value={option} disabled={!option} />
+                                                        </FormControl>
+                                                        <FormLabel className="font-normal truncate text-xs">{option || `الخيار ${optionIdx + 1}`}</FormLabel>
+                                                    </FormItem>
+                                                ))}
+                                            </RadioGroup>
+                                        )}
+                                    />
+                                    <FormMessage>{form.formState.errors.lectures?.[lectureIndex]?.quiz?.[questionIndex]?.correctAnswer?.message}</FormMessage>
+                                </div>
+                            </Card>
+                        ))}
+
+                        <Button type="button" variant="outline" size="sm" onClick={handleAddQuestion}>
+                            <PlusCircle className="mr-2 h-4 w-4" /> إضافة سؤال
+                        </Button>
+                    </div>
+                </div>
+            </AccordionContent>
+        </AccordionItem>
+    );
+}
+
 
 export default function AdminPage() {
   const [lectureGroups, setLectureGroups] = useState<LectureGroup[]>([]);
@@ -319,5 +403,3 @@ export default function AdminPage() {
     </div>
   );
 }
-
-    
