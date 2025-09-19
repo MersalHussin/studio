@@ -1,3 +1,58 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-1",
+      "description": "A vibrant classroom setting with students engaged in learning.",
+      "imageUrl": "https://picsum.photos/seed/farsi-hero/600/400",
+      "imageHint": "classroom learning"
+    },
+    {
+      "id": "lecture-1",
+      "description": "An open book with intricate Persian calligraphy.",
+      "imageUrl": "https://picsum.photos/seed/lecture-1/400/250",
+      "imageHint": "persian calligraphy"
+    },
+    {
+      "id": "lecture-2",
+      "description": "A historical Persian manuscript.",
+      "imageUrl": "https://picsum.photos/seed/lecture-2/400/250",
+      "imageHint": "persian manuscript"
+    },
+    {
+      "id": "lecture-3",
+      "description": "A modern library with shelves of books.",
+      "imageUrl": "https://picsum.photos/seed/lecture-3/400/250",
+      "imageHint": "library books"
+    },
+    {
+      "id": "lecture-4",
+      "description": "A person writing notes in a notebook.",
+      "imageUrl": "https://picsum.photos/seed/lecture-4/400/250",
+      "imageHint": "writing notes"
+    },
+    {
+      "id": "lecture-5",
+      "description": "A collection of old maps and scrolls.",
+      "imageUrl": "https://picsum.photos/seed/lecture-5/400/250",
+      "imageHint": "old maps"
+    },
+    {
+      "id": "article-1",
+      "description": "A person working on a laptop in a cafe.",
+      "imageUrl": "https://picsum.photos/seed/article-1/400/250",
+      "imageHint": "remote work"
+    },
+    {
+      "id": "article-2",
+      "description": "A group of people collaborating in a modern office.",
+      "imageUrl": "https://picsum.photos/seed/article-2/400/250",
+      "imageHint": "team collaboration"
+    },
+    {
+      "id": "article-3",
+      "description": "A graduation cap and diploma.",
+      "imageUrl": "https://picsum.photos/seed/article-3/400/250",
+      "imageHint": "graduation success"
+    }
+  ]
 }

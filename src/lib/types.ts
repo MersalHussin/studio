@@ -1,0 +1,43 @@
+export type NavLink = {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+};
+
+export type AcademicYear = 'الأولى' | 'الثانية' | 'الثالثة' | 'الرابعة';
+export type Semester = 'الأول' | 'الثاني';
+
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  academicYear: AcademicYear;
+  currentSemester: Semester;
+  earnedBadges: string[]; // Array of lecture IDs
+};
+
+export type QuizQuestion = {
+  id: string;
+  question: string;
+  options: string[];
+  correctAnswer: string;
+};
+
+export type Lecture = {
+  id: string;
+  title: string;
+  description: string;
+  academicYear: AcademicYear;
+  semester: Semester;
+  pdfUrl: string;
+  image: string; // Placeholder image ID
+  quiz: QuizQuestion[];
+};
+
+export type Article = {
+  id: string;
+  title: string;
+  category: 'تطوير الذات' | 'سوق العمل';
+  content: string;
+  image: string; // Placeholder image ID
+};
