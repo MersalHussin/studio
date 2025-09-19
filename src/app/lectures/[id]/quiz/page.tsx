@@ -1,7 +1,7 @@
 
 "use client";
 
-import { notFound, useRouter } from "next/navigation";
+import { notFound, useRouter, useParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -11,8 +11,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { useState, useEffect } from "react";
-import { Loader2, Award, XCircle, RefreshCw } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { Loader2, Award, XCircle, RefreshCw, ArrowLeft, ArrowRight } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
@@ -20,16 +20,21 @@ import { db } from "@/lib/firebase";
 import { doc, updateDoc, arrayUnion } from "firebase/firestore";
 import { getLectureById } from "@/lib/lecture-service";
 import type { Lecture, UserData } from "@/lib/types";
+import { Progress } from "@/components/ui/progress";
 
 
 function QuizForm({ lecture, user }: { lecture: Lecture, user: UserData }) {
     const [isLoading, setIsLoading] = useState(false);
     const [showResultDialog, setShowResultDialog] = useState(false);
     const [quizResult, setQuizResult] = useState<{ score: number; message: string; passed: boolean } | null>(null);
+    const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
     const { toast } = useToast();
     const router = useRouter();
 
-    const schemaObject = lecture.quiz?.reduce((acc, q) => {
+    const quizQuestions = useMemo(() => lecture.quiz || [], [lecture]);
+    const isLastQuestion = currentQuestionIndex === quizQuestions.length - 1;
+
+    const schemaObject = quizQuestions.reduce((acc, q) => {
         acc[q.id] = z.string({ required_error: "يرجى اختيار إجابة." });
         return acc;
     }, {} as Record<string, z.ZodString>) || {};
@@ -37,24 +42,37 @@ function QuizForm({ lecture, user }: { lecture: Lecture, user: UserData }) {
     
     const form = useForm<z.infer<typeof quizSchema>>({
         resolver: zodResolver(quizSchema),
+        defaultValues: {},
     });
 
+    const handleNext = async () => {
+        const isValid = await form.trigger(quizQuestions[currentQuestionIndex].id);
+        if (isValid && !isLastQuestion) {
+            setCurrentQuestionIndex(prev => prev + 1);
+        }
+    };
+
+    const handleBack = () => {
+        if (currentQuestionIndex > 0) {
+            setCurrentQuestionIndex(prev => prev - 1);
+        }
+    };
+
     async function onSubmit(values: z.infer<typeof quizSchema>) {
-        if (!user || !lecture?.quiz || lecture.quiz.length === 0) {
+        if (!user || !quizQuestions || quizQuestions.length === 0) {
             return;
         }
     
         setIsLoading(true);
 
-        // Calculate score
         let correctAnswers = 0;
-        lecture.quiz.forEach(q => {
+        quizQuestions.forEach(q => {
             if (values[q.id] === q.correctAnswer) {
                 correctAnswers++;
             }
         });
         
-        const score = Math.round((correctAnswers / lecture.quiz.length) * 100);
+        const score = Math.round((correctAnswers / quizQuestions.length) * 100);
 
         let message = "";
         const passed = score >= 50;
@@ -88,60 +106,80 @@ function QuizForm({ lecture, user }: { lecture: Lecture, user: UserData }) {
         setShowResultDialog(true);
     }
 
+    const progressValue = ((currentQuestionIndex + 1) / (quizQuestions.length || 1)) * 100;
+    const currentQuestion = quizQuestions[currentQuestionIndex];
+
 
     return (
         <>
             <Card className="max-w-2xl mx-auto">
                 <CardHeader>
                     <CardTitle className="text-2xl">اختبار قصير: {lecture.title}</CardTitle>
-                    <CardDescription>أجب عن الأسئلة التالية لاختبار فهمك للمحاضرة.</CardDescription>
+                    <CardDescription>
+                        سؤال {currentQuestionIndex + 1} من {quizQuestions.length}
+                    </CardDescription>
+                    <Progress value={progressValue} className="mt-2" />
                 </CardHeader>
                 <CardContent>
-                {lecture.quiz && lecture.quiz.length > 0 ? (
+                {quizQuestions && quizQuestions.length > 0 ? (
                     <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-                        {lecture.quiz.map((q, index) => (
-                        <FormField
-                            key={q.id}
-                            control={form.control}
-                            name={q.id}
-                            render={({ field }) => (
-                            <FormItem className="space-y-3">
-                                <Label className="text-lg">
-                                {index + 1}. {q.question}
-                                </Label>
-                                <FormControl>
-                                <RadioGroup
-                                    onValueChange={field.onChange}
-                                    defaultValue={field.value}
-                                    className="flex flex-col space-y-2"
-                                >
-                                    {q.options.map((option) => (
-                                    <FormItem key={option} className="flex items-center space-x-3 space-y-0 rtl:space-x-reverse">
-                                        <FormControl>
-                                        <RadioGroupItem value={option} />
-                                        </FormControl>
-                                        <Label className="font-normal">{option}</Label>
-                                    </FormItem>
-                                    ))}
-                                </RadioGroup>
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                            )}
-                        />
-                        ))}
-
-                        <Button type="submit" className="w-full" disabled={isLoading}>
-                        {isLoading ? (
-                            <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            جاري التقييم...
-                            </>
-                        ) : (
-                            "إرسال الإجابات"
+                        {currentQuestion && (
+                            <FormField
+                                key={currentQuestion.id}
+                                control={form.control}
+                                name={currentQuestion.id}
+                                render={({ field }) => (
+                                <FormItem className="space-y-3">
+                                    <Label className="text-lg font-semibold">
+                                        {currentQuestion.question}
+                                    </Label>
+                                    <FormControl>
+                                    <RadioGroup
+                                        onValueChange={field.onChange}
+                                        defaultValue={field.value}
+                                        className="flex flex-col space-y-2 pt-2"
+                                    >
+                                        {currentQuestion.options.map((option) => (
+                                        <FormItem key={option} className="flex items-center space-x-3 space-y-0 rtl:space-x-reverse p-3 border rounded-md has-[:checked]:bg-primary/10 has-[:checked]:border-primary transition-all">
+                                            <FormControl>
+                                                <RadioGroupItem value={option} />
+                                            </FormControl>
+                                            <Label className="font-normal cursor-pointer flex-1">{option}</Label>
+                                        </FormItem>
+                                        ))}
+                                    </RadioGroup>
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
                         )}
-                        </Button>
+
+                        <div className="flex justify-between items-center">
+                            <Button type="button" variant="outline" onClick={handleBack} disabled={currentQuestionIndex === 0}>
+                                <ArrowRight className="ml-2 h-4 w-4" />
+                                السابق
+                            </Button>
+                            
+                            {isLastQuestion ? (
+                                <Button type="submit" className="w-auto" disabled={isLoading}>
+                                    {isLoading ? (
+                                        <>
+                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                            جاري التقييم...
+                                        </>
+                                    ) : (
+                                        "إرسال الإجابات"
+                                    )}
+                                </Button>
+                            ) : (
+                                <Button type="button" onClick={handleNext}>
+                                    التالي
+                                    <ArrowLeft className="mr-2 h-4 w-4" />
+                                </Button>
+                            )}
+                        </div>
                     </form>
                     </Form>
                 ) : (
@@ -187,6 +225,7 @@ function QuizForm({ lecture, user }: { lecture: Lecture, user: UserData }) {
                                 <Button onClick={() => {
                                     setShowResultDialog(false);
                                     form.reset();
+                                    setCurrentQuestionIndex(0);
                                 }}>
                                     <RefreshCw className="ml-2 h-4 w-4" />
                                     إعادة الاختبار
@@ -229,7 +268,6 @@ export default function QuizPage({ params }: { params: { id: string } }) {
     notFound();
   }
 
-  // If user has already earned the badge, show a message instead of the quiz
   if (userData.earnedBadges?.includes(lecture.id)) {
     return (
         <div className="container mx-auto px-4 py-12 text-center">
@@ -263,3 +301,5 @@ export default function QuizPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
+
+    
