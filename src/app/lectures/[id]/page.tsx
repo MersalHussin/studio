@@ -15,7 +15,7 @@ function getGoogleDriveEmbedUrl(url: string): string | null {
 
 
 export default function LecturePage({ params }: { params: { id: string } }) {
-  const lecture = LECTURES.find((l) => l.id === params.id);
+  const lecture = LECTURES.flatMap(l => l.lectures).find((l) => l.id === params.id);
 
   if (!lecture) {
     notFound();
@@ -51,7 +51,7 @@ export default function LecturePage({ params }: { params: { id: string } }) {
         </div>
 
         <div className="text-center">
-            <Button size="lg" asChild className="bg-accent hover:bg-accent/90 text-accent-foreground">
+            <Button size="lg" asChild>
                 <Link href={`/lectures/${lecture.id}/quiz`}>
                     لقد انتهيت من القراءة، ابدأ الاختبار!
                 </Link>

@@ -10,6 +10,8 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/use-auth";
+import { Loader2 } from "lucide-react";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "البريد الإلكتروني غير صالح." }),
@@ -19,6 +21,7 @@ const loginSchema = z.object({
 export default function LoginPage() {
     const { toast } = useToast();
     const router = useRouter();
+    const { login, loading } = useAuth();
 
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -28,13 +31,21 @@ export default function LoginPage() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof loginSchema>) {
-    console.log(values);
-    toast({
-      title: "تم تسجيل الدخول بنجاح!",
-      description: "مرحباً بعودتك.",
-    });
-    router.push('/');
+  async function onSubmit(values: z.infer<typeof loginSchema>) {
+    try {
+      await login(values.email, values.password);
+      toast({
+        title: "تم تسجيل الدخول بنجاح!",
+        description: "مرحباً بعودتك.",
+      });
+      router.push('/');
+    } catch (error: any) {
+        toast({
+            title: "فشل تسجيل الدخول",
+            description: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+            variant: "destructive"
+        })
+    }
   }
 
   return (
@@ -73,7 +84,9 @@ export default function LoginPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full">تسجيل الدخول</Button>
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? <Loader2 className="animate-spin" /> : "تسجيل الدخول"}
+              </Button>
             </form>
           </Form>
           <div className="mt-4 text-center text-sm">

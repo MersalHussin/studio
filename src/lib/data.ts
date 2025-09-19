@@ -1,66 +1,101 @@
-import type { Lecture, Article, User } from './types';
+import type { LectureGroup, Article, User } from './types';
 
-export const LECTURES: Lecture[] = [
+export const LECTURES: LectureGroup[] = [
   {
-    id: '1',
-    title: 'مقدمة في الأدب الفارسي الحديث',
-    description: 'نظرة شاملة على تطور الأدب الفارسي في العصر الحديث وأبرز رواده.',
+    mainTitle: 'مقدمة في الأدب الفارسي',
     academicYear: 'الأولى',
     semester: 'الأول',
-    pdfUrl: 'https://drive.google.com/file/d/1B2F__T2p3-m4nI32sY_V0X6ZqY3R4w5q/view?usp=sharing', // Dummy link
-    image: 'lecture-1',
-    quiz: [
-      { id: 'q1', question: 'من هو أبرز رواد الشعر الفارسي الحديث؟', options: ['حافظ الشيرازي', 'سعدي الشيرازي', 'نيما يوشيج', 'الفردوسي'], correctAnswer: 'نيما يوشيج' },
-      { id: 'q2', question: 'ما هي السمة الرئيسية للأدب الحديث؟', options: ['التقليد', 'التجديد', 'الواقعية', 'الرمزية'], correctAnswer: 'التجديد' },
-    ],
+    lectures: [
+      {
+        id: '1-1',
+        title: 'المحاضرة الأولى: الشعر الحديث',
+        description: 'نظرة شاملة على تطور الأدب الفارسي في العصر الحديث وأبرز رواده.',
+        pdfUrl: 'https://drive.google.com/file/d/1B2F__T2p3-m4nI32sY_V0X6ZqY3R4w5q/view?usp=sharing',
+        image: 'lecture-1',
+        quiz: [
+          { id: 'q1', question: 'من هو أبرز رواد الشعر الفارسي الحديث؟', options: ['حافظ الشيرازي', 'سعدي الشيرازي', 'نيما يوشيج', 'الفردوسي'], correctAnswer: 'نيما يوشيج' },
+          { id: 'q2', question: 'ما هي السمة الرئيسية للأدب الحديث؟', options: ['التقليد', 'التجديد', 'الواقعية', 'الرمزية'], correctAnswer: 'التجديد' },
+        ],
+      },
+      {
+        id: '1-2',
+        title: 'المحاضرة الثانية: النثر الحديث',
+        description: 'تحليل لأهم الأعمال النثرية الفارسية الحديثة.',
+        pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing',
+        image: 'lecture-2',
+        quiz: [
+          { id: 'q1', question: 'من هو مؤلف رواية "البومة العمياء"؟', options: ['صادق هدايت', 'بزرك علوي', 'جلال آل أحمد', 'محمد علي جمال زادة'], correctAnswer: 'صادق هدايت' },
+        ],
+      }
+    ]
   },
   {
-    id: '2',
-    title: 'قواعد اللغة الفارسية (1)',
-    description: 'أساسيات قواعد اللغة الفارسية من الألف إلى الياء.',
+    mainTitle: 'قواعد اللغة الفارسية',
     academicYear: 'الأولى',
     semester: 'الأول',
-    pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing', // Dummy link
-    image: 'lecture-2',
-    quiz: [
-      { id: 'q1', question: 'ما هو ضمير المتكلم المفرد في الفارسية؟', options: ['من', 'تو', 'او', 'ما'], correctAnswer: 'من' },
-    ],
+    lectures: [
+        {
+            id: '2-1',
+            title: 'المحاضرة الأولى: الأبجدية والضمائر',
+            description: 'أساسيات قواعد اللغة الفارسية من الألف إلى الياء.',
+            pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing',
+            image: 'lecture-2',
+            quiz: [
+              { id: 'q1', question: 'ما هو ضمير المتكلم المفرد في الفارسية؟', options: ['من', 'تو', 'او', 'ما'], correctAnswer: 'من' },
+            ],
+        },
+    ]
   },
   {
-    id: '3',
-    title: 'تاريخ إيران القديم',
-    description: 'استعراض لتاريخ الإمبراطوريات الفارسية القديمة.',
+    mainTitle: 'تاريخ إيران',
     academicYear: 'الثانية',
     semester: 'الأول',
-    pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing', // Dummy link
-    image: 'lecture-3',
-    quiz: [
-       { id: 'q1', question: 'من هو مؤسس الإمبراطورية الأخمينية؟', options: ['داريوس الأول', 'كورش الكبير', 'أردشير الأول', 'قمبيز الثاني'], correctAnswer: 'كورش الكبير' },
-    ],
+    lectures: [
+        {
+            id: '3-1',
+            title: 'المحاضرة الأولى: الإمبراطورية الأخمينية',
+            description: 'استعراض لتاريخ الإمبراطوريات الفارسية القديمة.',
+            pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing',
+            image: 'lecture-3',
+            quiz: [
+               { id: 'q1', question: 'من هو مؤسس الإمبراطورية الأخمينية؟', options: ['داريوس الأول', 'كورش الكبير', 'أردشير الأول', 'قمبيز الثاني'], correctAnswer: 'كورش الكبير' },
+            ],
+          },
+    ]
   },
   {
-    id: '4',
-    title: 'الترجمة من الفارسية إلى العربية',
-    description: 'تقنيات وأساليب الترجمة الأدبية والإعلامية.',
+    mainTitle: 'فنون الترجمة',
     academicYear: 'الثالثة',
     semester: 'الثاني',
-    pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing', // Dummy link
-    image: 'lecture-4',
-    quiz: [
-       { id: 'q1', question: 'ما هو التحدي الأكبر في الترجمة الشعرية؟', options: ['نقل المعنى', 'نقل الوزن والقافية', 'نقل الصورة الشعرية', 'كل ما سبق'], correctAnswer: 'كل ما سبق' },
-    ],
+    lectures: [
+        {
+            id: '4-1',
+            title: 'المحاضرة الأولى: الترجمة الأدبية',
+            description: 'تقنيات وأساليب الترجمة الأدبية والإعلامية.',
+            pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing', // Dummy link
+            image: 'lecture-4',
+            quiz: [
+               { id: 'q1', question: 'ما هو التحدي الأكبر في الترجمة الشعرية؟', options: ['نقل المعنى', 'نقل الوزن والقافية', 'نقل الصورة الشعرية', 'كل ما سبق'], correctAnswer: 'كل ما سبق' },
+            ],
+          },
+    ]
   },
   {
-    id: '5',
-    title: 'علم العروض الفارسي',
-    description: 'دراسة أوزان الشعر الفارسي وبحوره.',
+    mainTitle: 'الأوزان الشعرية',
     academicYear: 'الرابعة',
     semester: 'الثاني',
-    pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing', // Dummy link
-    image: 'lecture-5',
-    quiz: [
-       { id: 'q1', question: 'ما هو أشهر وزن في الشعر الفارسي الكلاسيكي؟', options: ['الرباعي', 'المثنوي', 'الغزل', 'القصيدة'], correctAnswer: 'المثنوي' },
-    ],
+    lectures: [
+        {
+            id: '5-1',
+            title: 'المحاضرة الأولى: علم العروض',
+            description: 'دراسة أوزان الشعر الفارسي وبحوره.',
+            pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing',
+            image: 'lecture-5',
+            quiz: [
+               { id: 'q1', question: 'ما هو أشهر وزن في الشعر الفارسي الكلاسيكي؟', options: ['الرباعي', 'المثنوي', 'الغزل', 'القصيدة'], correctAnswer: 'المثنوي' },
+            ],
+          },
+    ]
   },
 ];
 
@@ -93,6 +128,5 @@ export const MOCK_USER: User = {
     name: 'أحمد علي',
     email: 'ahmed@example.com',
     academicYear: 'الثانية',
-    currentSemester: 'الأول',
-    earnedBadges: ['2'] // Earned badge for lecture with id '2'
+    earnedBadges: ['2-1'] // Earned badge for lecture with id '2-1'
 };

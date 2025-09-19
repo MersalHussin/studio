@@ -12,6 +12,8 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/use-auth";
+import { Loader2 } from "lucide-react";
 
 const registerSchema = z.object({
   name: z.string().min(2, { message: "يجب أن يكون الاسم حرفين على الأقل." }),
@@ -23,6 +25,7 @@ const registerSchema = z.object({
 export default function RegisterPage() {
   const { toast } = useToast();
   const router = useRouter();
+  const { register, loading } = useAuth();
 
   const form = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
@@ -33,14 +36,21 @@ export default function RegisterPage() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof registerSchema>) {
-    console.log(values);
-    toast({
-      title: "تم إنشاء الحساب بنجاح!",
-      description: "مرحباً بك في فارسي هب. يتم الآن توجيهك للصفحة الرئيسية.",
-    });
-    // In a real app, you would redirect after successful API call
-    router.push('/');
+  async function onSubmit(values: z.infer<typeof registerSchema>) {
+    try {
+      await register(values.email, values.password, values.name, values.academicYear);
+      toast({
+        title: "تم إنشاء الحساب بنجاح!",
+        description: "مرحباً بك في فارسي هب. يتم الآن توجيهك للصفحة الرئيسية.",
+      });
+      router.push('/');
+    } catch (error: any) {
+        toast({
+            title: "فشل إنشاء الحساب",
+            description: error.message,
+            variant: "destructive"
+        })
+    }
   }
 
   return (
@@ -114,7 +124,9 @@ export default function RegisterPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">إنشاء حساب</Button>
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? <Loader2 className="animate-spin" /> : "إنشاء حساب"}
+              </Button>
             </form>
           </Form>
           <div className="mt-4 text-center text-sm">

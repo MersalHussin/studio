@@ -44,7 +44,7 @@ export default function Home() {
               المنصة الشاملة لطلاب اللغة الفارسية
             </p>
             <div className="flex justify-center md:justify-start gap-4">
-              <Button asChild size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground">
+              <Button asChild size="lg">
                 <Link href="/register">ابدأ الآن</Link>
               </Button>
               <Button asChild size="lg" variant="outline">

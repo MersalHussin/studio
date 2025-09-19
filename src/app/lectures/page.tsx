@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { LECTURES } from "@/lib/data";
 import type { Lecture } from "@/lib/types";
 import { Search } from "lucide-react";
@@ -10,6 +10,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/hooks/use-auth";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { Loader2 } from "lucide-react";
 
 function LectureCard({ lecture }: { lecture: Lecture }) {
   const lectureImage = PlaceHolderImages.find(img => img.id === lecture.image);
@@ -31,7 +35,6 @@ function LectureCard({ lecture }: { lecture: Lecture }) {
           </div>
         </CardHeader>
         <CardContent className="p-4 flex flex-col flex-grow">
-          <Badge variant="secondary" className="w-fit mb-2">{lecture.academicYear}</Badge>
           <h3 className="text-lg font-bold mb-2 flex-grow">{lecture.title}</h3>
           <p className="text-sm text-muted-foreground">{lecture.description}</p>
         </CardContent>
@@ -42,21 +45,38 @@ function LectureCard({ lecture }: { lecture: Lecture }) {
 
 export default function LecturesPage() {
   const [searchTerm, setSearchTerm] = useState("");
+  const { user, loading } = useAuth();
+  const router = useRouter();
 
-  const filterLectures = (semester: "الأول" | "الثاني") => {
-    return LECTURES.filter(
-      (lecture) =>
-        lecture.semester === semester &&
-        lecture.title.toLowerCase().includes(searchTerm.toLowerCase())
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push('/login');
+    }
+  }, [user, loading, router]);
+
+
+  if (loading || !user) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
     );
-  };
+  }
+
+  const filteredGroups = LECTURES.map(group => ({
+    ...group,
+    lectures: group.lectures.filter(lecture =>
+      lecture.title.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+  })).filter(group => group.lectures.length > 0);
+
 
   return (
     <div className="container mx-auto px-4 py-12">
       <div className="text-center mb-12">
         <h1 className="text-4xl font-bold">المحاضرات الدراسية</h1>
         <p className="text-lg text-muted-foreground mt-2">
-          اختر الفصل الدراسي وابدأ رحلتك التعليمية.
+          تصفح المحاضرات وابدأ رحلتك التعليمية.
         </p>
       </div>
 
@@ -72,26 +92,26 @@ export default function LecturesPage() {
         </div>
       </div>
 
-      <Tabs defaultValue="semester1" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 max-w-sm mx-auto">
-          <TabsTrigger value="semester1">الفصل الدراسي الأول</TabsTrigger>
-          <TabsTrigger value="semester2">الفصل الدراسي الثاني</TabsTrigger>
-        </TabsList>
-        <TabsContent value="semester1">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mt-8">
-            {filterLectures("الأول").map((lecture) => (
-              <LectureCard key={lecture.id} lecture={lecture} />
-            ))}
-          </div>
-        </TabsContent>
-        <TabsContent value="semester2">
-           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mt-8">
-            {filterLectures("الثاني").map((lecture) => (
-              <LectureCard key={lecture.id} lecture={lecture} />
-            ))}
-          </div>
-        </TabsContent>
-      </Tabs>
+      <Accordion type="multiple" defaultValue={filteredGroups.map(g => g.mainTitle)} className="w-full max-w-4xl mx-auto">
+        {filteredGroups.map((group) => (
+          <AccordionItem value={group.mainTitle} key={group.mainTitle}>
+            <AccordionTrigger className="text-xl font-bold">
+                <div className="flex items-center gap-4">
+                    <Badge variant="secondary">{group.academicYear}</Badge>
+                    <span>{group.mainTitle} - {group.semester}</span>
+                </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-4">
+                {group.lectures.map((lecture) => (
+                  <LectureCard key={lecture.id} lecture={lecture} />
+                ))}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+
     </div>
   );
 }

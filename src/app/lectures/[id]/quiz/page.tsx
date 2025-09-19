@@ -12,19 +12,29 @@ import { Label } from "@/components/ui/label";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { generateBadge } from "@/ai/flows/badge-generation-flow";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Loader2, Award, XCircle } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import Link from "next/link";
+import { useAuth } from "@/hooks/use-auth";
+import { db } from "@/lib/firebase";
+import { doc, updateDoc, arrayUnion } from "firebase/firestore";
 
 export default function QuizPage({ params }: { params: { id: string } }) {
-  const lecture = LECTURES.find((l) => l.id === params.id);
+  const lecture = LECTURES.flatMap(g => g.lectures).find((l) => l.id === params.id);
   const [isLoading, setIsLoading] = useState(false);
   const [showResultDialog, setShowResultDialog] = useState(false);
   const [badgeAwarded, setBadgeAwarded] = useState(false);
   const [reason, setReason] = useState("");
   const { toast } = useToast();
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, authLoading, router]);
 
   if (!lecture) {
     notFound();
@@ -42,6 +52,10 @@ export default function QuizPage({ params }: { params: { id: string } }) {
   });
 
   async function onSubmit(values: z.infer<typeof quizSchema>) {
+    if (!user) {
+        toast({ title: "يرجى تسجيل الدخول أولاً", variant: "destructive" });
+        return;
+    }
     setIsLoading(true);
     try {
         const studentAnswers = lecture.quiz.map(q => `Q: ${q.question} A: ${values[q.id]}`).join('\n');
@@ -58,8 +72,11 @@ export default function QuizPage({ params }: { params: { id: string } }) {
         setShowResultDialog(true);
         
         if (result.badgeAwarded) {
-          // In a real app, you would save this to the user's profile in the database.
-          console.log(`Badge awarded for lecture ${lecture.id}`);
+          const userDocRef = doc(db, "users", user.uid);
+          await updateDoc(userDocRef, {
+            earnedBadges: arrayUnion(lecture.id)
+          });
+          toast({ title: "تهانينا!", description: "تمت إضافة الشارة إلى ملفك الشخصي." });
         }
 
     } catch (error) {
@@ -72,6 +89,10 @@ export default function QuizPage({ params }: { params: { id: string } }) {
     } finally {
       setIsLoading(false);
     }
+  }
+
+  if (authLoading || !user) {
+    return <div className="flex justify-center items-center h-screen"><Loader2 className="h-8 w-8 animate-spin" /></div>
   }
 
   return (

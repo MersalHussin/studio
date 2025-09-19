@@ -12,7 +12,6 @@ export type User = {
   name: string;
   email: string;
   academicYear: AcademicYear;
-  currentSemester: Semester;
   earnedBadges: string[]; // Array of lecture IDs
 };
 
@@ -27,13 +26,17 @@ export type Lecture = {
   id: string;
   title: string;
   description: string;
-  academicYear: AcademicYear;
-  semester: Semester;
   pdfUrl: string;
   image: string; // Placeholder image ID
   quiz: QuizQuestion[];
 };
 
+export type LectureGroup = {
+  mainTitle: string;
+  academicYear: AcademicYear;
+  semester: Semester;
+  lectures: Lecture[];
+}
 export type Article = {
   id: string;
   title: string;
