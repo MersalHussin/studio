@@ -1,21 +1,43 @@
-import { LECTURES } from "@/lib/data";
+
+'use client'
+
+import { getLectureById } from "@/lib/lecture-service";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { ArrowLeft, FileText } from "lucide-react";
+import { ArrowLeft, FileText, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Lecture } from "@/lib/types";
 
 function getGoogleDriveEmbedUrl(url: string): string | null {
+    if (!url) return null;
     const fileIdMatch = url.match(/drive\.google\.com\/file\/d\/([^/]+)/);
     if (fileIdMatch && fileIdMatch[1]) {
       return `https://drive.google.com/file/d/${fileIdMatch[1]}/preview`;
     }
     // Fallback for generic URLs - this might not always work perfectly
-    return `https://docs.google.com/gview?url=${url}&embedded=true`;
+    if (url.startsWith('http')) {
+        return `https://docs.google.com/gview?url=${url}&embedded=true`;
+    }
+    return null;
 }
 
 
 export default function LecturePage({ params }: { params: { id: string } }) {
-  const lecture = LECTURES.flatMap(l => l.lectures).find((l) => l.id === params.id);
+  const [lecture, setLecture] = useState<Lecture | null | undefined>(undefined);
+  
+  useEffect(() => {
+    const fetchLecture = async () => {
+        const foundLecture = await getLectureById(params.id);
+        setLecture(foundLecture);
+    }
+    fetchLecture();
+  }, [params.id]);
+
+
+  if (lecture === undefined) {
+    return <div className="flex justify-center items-center h-screen"><Loader2 className="h-8 w-8 animate-spin" /></div>
+  }
 
   if (!lecture) {
     notFound();

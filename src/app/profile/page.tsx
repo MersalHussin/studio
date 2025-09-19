@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ACADEMIC_YEARS } from "@/lib/constants";
-import { LECTURES } from "@/lib/data";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Award, Edit, User as UserIcon, Loader2, BookOpen } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -18,6 +17,8 @@ import { useRouter } from "next/navigation";
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Link from "next/link";
+import { getLectureById } from "@/lib/lecture-service";
+import { Lecture } from "@/lib/types";
 
 const profileSchema = z.object({
   academicYear: z.string(),
@@ -29,6 +30,7 @@ export default function ProfilePage() {
   const { user, userData, loading: authLoading } = useAuth();
   const router = useRouter();
   const [isUpdating, setIsUpdating] = useState(false);
+  const [earnedBadges, setEarnedBadges] = useState<Lecture[]>([]);
 
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -43,6 +45,15 @@ export default function ProfilePage() {
     }
     if (userData) {
       form.reset({ academicYear: userData.academicYear });
+      
+      const fetchBadges = async () => {
+        if (userData.earnedBadges && userData.earnedBadges.length > 0) {
+          const badgePromises = userData.earnedBadges.map(id => getLectureById(id));
+          const badges = (await Promise.all(badgePromises)).filter(b => b !== null) as Lecture[];
+          setEarnedBadges(badges);
+        }
+      }
+      fetchBadges();
     }
   }, [user, userData, authLoading, router, form]);
 
@@ -77,9 +88,6 @@ export default function ProfilePage() {
         </div>
       );
   }
-
-  const allLectures = LECTURES.flatMap(g => g.lectures);
-  const earnedBadges = allLectures.filter(lecture => userData.earnedBadges?.includes(lecture.id));
 
   return (
     <div className="container mx-auto px-4 py-12">

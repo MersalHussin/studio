@@ -1,5 +1,7 @@
 import type { LectureGroup, Article, User } from './types';
 
+// This data is now seeded into Firestore and will be fetched from there.
+// See src/lib/lecture-service.ts
 export const LECTURES: LectureGroup[] = [
   {
     mainTitle: 'مقدمة في الأدب الفارسي',

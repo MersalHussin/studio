@@ -1,8 +1,7 @@
 "use client";
 
-import { LECTURES } from "@/lib/data";
 import { notFound, useRouter } from "next/navigation";
-import { useForm, Controller } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
@@ -19,9 +18,11 @@ import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
 import { db } from "@/lib/firebase";
 import { doc, updateDoc, arrayUnion } from "firebase/firestore";
+import { getLectureById } from "@/lib/lecture-service";
+import { Lecture } from "@/lib/types";
 
 export default function QuizPage({ params }: { params: { id: string } }) {
-  const lecture = LECTURES.flatMap(g => g.lectures).find((l) => l.id === params.id);
+  const [lecture, setLecture] = useState<Lecture | null | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(false);
   const [showResultDialog, setShowResultDialog] = useState(false);
   const [badgeAwarded, setBadgeAwarded] = useState(false);
@@ -29,22 +30,32 @@ export default function QuizPage({ params }: { params: { id: string } }) {
   const { toast } = useToast();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-
+  
   useEffect(() => {
     if (!authLoading && !user) {
       router.push('/login');
+    } else {
+        const fetchLecture = async () => {
+            const foundLecture = await getLectureById(params.id);
+            setLecture(foundLecture);
+        }
+        fetchLecture();
     }
-  }, [user, authLoading, router]);
+  }, [user, authLoading, router, params.id]);
+
+  if (lecture === undefined || authLoading || !user) {
+    return <div className="flex justify-center items-center h-screen"><Loader2 className="h-8 w-8 animate-spin" /></div>
+  }
 
   if (!lecture) {
     notFound();
   }
 
-  // Create a dynamic schema based on the quiz questions
-  const schemaObject = lecture.quiz.reduce((acc, q) => {
+  // Create a dynamic schema based on the quiz questions (if they exist)
+  const schemaObject = lecture.quiz?.reduce((acc, q) => {
     acc[q.id] = z.string({ required_error: "يرجى اختيار إجابة." });
     return acc;
-  }, {} as Record<string, z.ZodString>);
+  }, {} as Record<string, z.ZodString>) || {};
   const quizSchema = z.object(schemaObject);
 
   const form = useForm<z.infer<typeof quizSchema>>({
@@ -56,6 +67,11 @@ export default function QuizPage({ params }: { params: { id: string } }) {
         toast({ title: "يرجى تسجيل الدخول أولاً", variant: "destructive" });
         return;
     }
+    if (!lecture?.quiz || lecture.quiz.length === 0) {
+        toast({ title: "لا يوجد اختبار لهذه المحاضرة.", variant: "destructive" });
+        return;
+    }
+
     setIsLoading(true);
     try {
         const studentAnswers = lecture.quiz.map(q => `Q: ${q.question} A: ${values[q.id]}`).join('\n');
@@ -91,9 +107,6 @@ export default function QuizPage({ params }: { params: { id: string } }) {
     }
   }
 
-  if (authLoading || !user) {
-    return <div className="flex justify-center items-center h-screen"><Loader2 className="h-8 w-8 animate-spin" /></div>
-  }
 
   return (
     <>
@@ -104,52 +117,58 @@ export default function QuizPage({ params }: { params: { id: string } }) {
             <CardDescription>أجب عن الأسئلة التالية لاختبار فهمك للمحاضرة.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-                {lecture.quiz.map((q, index) => (
-                  <FormField
-                    key={q.id}
-                    control={form.control}
-                    name={q.id}
-                    render={({ field }) => (
-                      <FormItem className="space-y-3">
-                        <Label className="text-lg">
-                          {index + 1}. {q.question}
-                        </Label>
-                        <FormControl>
-                          <RadioGroup
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                            className="flex flex-col space-y-2"
-                          >
-                            {q.options.map((option) => (
-                              <FormItem key={option} className="flex items-center space-x-3 space-y-0 rtl:space-x-reverse">
-                                <FormControl>
-                                  <RadioGroupItem value={option} />
-                                </FormControl>
-                                <Label className="font-normal">{option}</Label>
-                              </FormItem>
-                            ))}
-                          </RadioGroup>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                ))}
+            {lecture.quiz && lecture.quiz.length > 0 ? (
+                <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                    {lecture.quiz.map((q, index) => (
+                    <FormField
+                        key={q.id}
+                        control={form.control}
+                        name={q.id}
+                        render={({ field }) => (
+                        <FormItem className="space-y-3">
+                            <Label className="text-lg">
+                            {index + 1}. {q.question}
+                            </Label>
+                            <FormControl>
+                            <RadioGroup
+                                onValueChange={field.onChange}
+                                defaultValue={field.value}
+                                className="flex flex-col space-y-2"
+                            >
+                                {q.options.map((option) => (
+                                <FormItem key={option} className="flex items-center space-x-3 space-y-0 rtl:space-x-reverse">
+                                    <FormControl>
+                                    <RadioGroupItem value={option} />
+                                    </FormControl>
+                                    <Label className="font-normal">{option}</Label>
+                                </FormItem>
+                                ))}
+                            </RadioGroup>
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                    ))}
 
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      جاري التقييم...
-                    </>
-                  ) : (
-                    "إرسال الإجابات"
-                  )}
-                </Button>
-              </form>
-            </Form>
+                    <Button type="submit" className="w-full" disabled={isLoading}>
+                    {isLoading ? (
+                        <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        جاري التقييم...
+                        </>
+                    ) : (
+                        "إرسال الإجابات"
+                    )}
+                    </Button>
+                </form>
+                </Form>
+            ) : (
+                <div className="text-center text-muted-foreground py-8">
+                    <p>لا يوجد اختبار متاح لهذه المحاضرة حاليًا.</p>
+                </div>
+            )}
           </CardContent>
         </Card>
       </div>

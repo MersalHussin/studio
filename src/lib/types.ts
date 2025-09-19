@@ -32,6 +32,7 @@ export type Lecture = {
 };
 
 export type LectureGroup = {
+  id?: string; // ID is optional, will be assigned by Firestore
   mainTitle: string;
   academicYear: AcademicYear;
   semester: Semester;
