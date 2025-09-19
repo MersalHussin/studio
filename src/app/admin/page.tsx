@@ -150,17 +150,19 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
                     >
                         {fields.map((field, index) => (
                             <AccordionItem value={field.id} key={field.id} className="border-b-0 border rounded-md mb-2 overflow-hidden">
-                                <AccordionTrigger className="p-3 bg-slate-50 hover:no-underline">
-                                    <div className="flex items-center gap-2 w-full">
-                                        <GripVertical className="h-5 w-5 text-muted-foreground" />
-                                        <span className="font-medium text-sm flex-1 text-right truncate">
-                                            {form.watch(`lectures.${index}.title`) || 'محاضرة جديدة'}
-                                        </span>
-                                        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={(e) => { e.stopPropagation(); remove(index);}}>
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                </AccordionTrigger>
+                                <div className="flex items-center bg-slate-50">
+                                    <AccordionTrigger className="p-3 hover:no-underline flex-1">
+                                        <div className="flex items-center gap-2 w-full">
+                                            <GripVertical className="h-5 w-5 text-muted-foreground" />
+                                            <span className="font-medium text-sm flex-1 text-right truncate">
+                                                {form.watch(`lectures.${index}.title`) || 'محاضرة جديدة'}
+                                            </span>
+                                        </div>
+                                    </AccordionTrigger>
+                                     <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 mr-2" onClick={(e) => { e.stopPropagation(); remove(index);}}>
+                                        <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                </div>
                                 <AccordionContent className="p-4 pt-2">
                                      <div className="space-y-3">
                                         <FormField control={form.control} name={`lectures.${index}.title`} render={({ field }) => (
