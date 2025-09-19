@@ -2,6 +2,8 @@
 
 /**
  * @fileOverview Flow for generating badges based on quiz completion and AI evaluation.
+ * This flow is kept for potential future use with more complex, open-ended questions,
+ * but is currently not used for the multiple-choice quiz scoring.
  *
  * - generateBadge - A function that triggers the badge generation process.
  * - BadgeGenerationInput - The input type for the generateBadge function.
@@ -61,3 +63,5 @@ const badgeGenerationFlow = ai.defineFlow(
     return output!;
   }
 );
+
+    

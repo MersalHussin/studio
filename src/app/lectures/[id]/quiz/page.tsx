@@ -11,9 +11,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { generateBadge } from "@/ai/flows/badge-generation-flow";
 import { useState, useEffect } from "react";
-import { Loader2, Award, XCircle } from "lucide-react";
+import { Loader2, Award, XCircle, RefreshCw } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
@@ -26,12 +25,10 @@ import type { Lecture, UserData } from "@/lib/types";
 function QuizForm({ lecture, user }: { lecture: Lecture, user: UserData }) {
     const [isLoading, setIsLoading] = useState(false);
     const [showResultDialog, setShowResultDialog] = useState(false);
-    const [badgeAwarded, setBadgeAwarded] = useState(false);
-    const [reason, setReason] = useState("");
+    const [quizResult, setQuizResult] = useState<{ score: number; message: string; passed: boolean } | null>(null);
     const { toast } = useToast();
     const router = useRouter();
 
-    // Create a dynamic schema based on the quiz questions
     const schemaObject = lecture.quiz?.reduce((acc, q) => {
         acc[q.id] = z.string({ required_error: "يرجى اختيار إجابة." });
         return acc;
@@ -43,48 +40,52 @@ function QuizForm({ lecture, user }: { lecture: Lecture, user: UserData }) {
     });
 
     async function onSubmit(values: z.infer<typeof quizSchema>) {
-        if (!user) {
-            toast({ title: "يرجى تسجيل الدخول أولاً", variant: "destructive" });
-            return;
-        }
-        if (!lecture?.quiz || lecture.quiz.length === 0) {
-            toast({ title: "لا يوجد اختبار لهذه المحاضرة.", variant: "destructive" });
+        if (!user || !lecture?.quiz || lecture.quiz.length === 0) {
             return;
         }
     
         setIsLoading(true);
-        try {
-            const studentAnswers = lecture.quiz.map(q => `Q: ${q.question} A: ${values[q.id]}`).join('\n');
-            const expectedAnswers = lecture.quiz.map(q => `Q: ${q.question} A: ${q.correctAnswer}`).join('\n');
-            
-            const result = await generateBadge({
-                lectureName: lecture.title,
-                studentAnswers,
-                expectedAnswers,
-            });
-    
-            setBadgeAwarded(result.badgeAwarded);
-            setReason(result.reason);
-            setShowResultDialog(true);
-            
-            if (result.badgeAwarded) {
-              const userDocRef = doc(db, "users", user.uid);
-              await updateDoc(userDocRef, {
-                earnedBadges: arrayUnion(lecture.id)
-              });
-              toast({ title: "تهانينا!", description: "تمت إضافة الشارة إلى ملفك الشخصي." });
+
+        // Calculate score
+        let correctAnswers = 0;
+        lecture.quiz.forEach(q => {
+            if (values[q.id] === q.correctAnswer) {
+                correctAnswers++;
             }
-    
-        } catch (error) {
-          console.error("Error generating badge:", error);
-          toast({
-            title: "حدث خطأ",
-            description: "لم نتمكن من تقييم إجاباتك. يرجى المحاولة مرة أخرى.",
-            variant: "destructive",
-          });
-        } finally {
-          setIsLoading(false);
+        });
+        
+        const score = Math.round((correctAnswers / lecture.quiz.length) * 100);
+
+        let message = "";
+        const passed = score >= 50;
+
+        if (score >= 90) {
+            message = "أداء ممتاز! لقد أظهرت فهمًا عميقًا للمادة.";
+        } else if (score >= 70) {
+            message = "جيد جدًا! استمر في التقدم.";
+        } else if (score >= 50) {
+            message = "جيد، لقد نجحت في الاختبار. يمكنك تحقيق نتيجة أفضل في المرة القادمة!";
+        } else {
+            message = "للأسف لم تتجاوز الاختبار. نوصيك بمراجعة المحاضرة مرة أخرى والمحاولة مجددًا.";
         }
+
+        setQuizResult({ score, message, passed });
+
+        if (passed) {
+            try {
+                const userDocRef = doc(db, "users", user.uid);
+                await updateDoc(userDocRef, {
+                    earnedBadges: arrayUnion(lecture.id)
+                });
+                toast({ title: "تهانينا!", description: "تمت إضافة الشارة إلى ملفك الشخصي." });
+            } catch (error) {
+                console.error("Error saving badge:", error);
+                toast({ title: "خطأ", description: "لم نتمكن من حفظ الشارة.", variant: "destructive" });
+            }
+        }
+        
+        setIsLoading(false);
+        setShowResultDialog(true);
     }
 
 
@@ -152,24 +153,49 @@ function QuizForm({ lecture, user }: { lecture: Lecture, user: UserData }) {
             </Card>
 
             <AlertDialog open={showResultDialog} onOpenChange={setShowResultDialog}>
-                <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle className="flex items-center gap-2">
-                        {badgeAwarded ? <Award className="text-green-500" /> : <XCircle className="text-red-500" />}
-                        {badgeAwarded ? "تهانينا! لقد حصلت على شارة!" : "للأسف، لم تحصل على الشارة"}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                    {reason}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogAction asChild>
-                        <Button onClick={() => router.push('/profile')}>
-                            {badgeAwarded ? "عرض الشارة في ملفي الشخصي" : "العودة إلى الملف الشخصي"}
-                        </Button>
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-                </AlertDialogContent>
+                {quizResult && (
+                    <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="flex items-center gap-2 text-2xl justify-center mb-4">
+                            {quizResult.passed ? <Award className="text-green-500 w-8 h-8" /> : <XCircle className="text-red-500 w-8 h-8" />}
+                            {quizResult.passed ? "تهانينا! لقد نجحت!" : "حظًا أوفر في المرة القادمة"}
+                        </AlertDialogTitle>
+                        <div className="text-center">
+                            <p className="text-lg">نتيجتك هي:</p>
+                            <p className="text-5xl font-bold my-2">{quizResult.score}%</p>
+                            <AlertDialogDescription className="text-base">
+                                {quizResult.message}
+                            </AlertDialogDescription>
+                        </div>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="flex-col-reverse sm:flex-row gap-2 mt-4">
+                        {quizResult.passed ? (
+                            <>
+                                <AlertDialogAction asChild>
+                                    <Button onClick={() => router.push('/lectures')} variant="outline">
+                                        العودة للمحاضرات
+                                    </Button>
+                                </AlertDialogAction>
+                                <AlertDialogAction asChild>
+                                    <Button onClick={() => router.push('/profile')}>
+                                        عرض الشارة في ملفي الشخصي
+                                    </Button>
+                                </AlertDialogAction>
+                            </>
+                        ) : (
+                            <AlertDialogAction asChild>
+                                <Button onClick={() => {
+                                    setShowResultDialog(false);
+                                    form.reset();
+                                }}>
+                                    <RefreshCw className="ml-2 h-4 w-4" />
+                                    إعادة الاختبار
+                                </Button>
+                            </AlertDialogAction>
+                        )}
+                    </AlertDialogFooter>
+                    </AlertDialogContent>
+                )}
             </AlertDialog>
         </>
     )
@@ -202,9 +228,38 @@ export default function QuizPage({ params }: { params: { id: string } }) {
     notFound();
   }
 
+  // If user has already earned the badge, show a message instead of the quiz
+  if (userData.earnedBadges?.includes(lecture.id)) {
+    return (
+        <div className="container mx-auto px-4 py-12 text-center">
+            <Card className="max-w-md mx-auto">
+                <CardHeader>
+                    <CardTitle className="flex items-center justify-center gap-2">
+                        <Award className="text-green-500 w-7 h-7" />
+                        لقد أكملت هذا الاختبار بالفعل!
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-muted-foreground mb-6">لقد حصلت على شارة هذه المحاضرة. يمكنك استعراضها في ملفك الشخصي.</p>
+                    <div className="flex justify-center gap-4">
+                        <Button asChild variant="outline">
+                            <Link href="/lectures">العودة للمحاضرات</Link>
+                        </Button>
+                        <Button asChild>
+                            <Link href="/profile">الذهاب للملف الشخصي</Link>
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    )
+  }
+
   return (
     <div className="container mx-auto px-4 py-12">
         <QuizForm lecture={lecture} user={userData} />
     </div>
   );
 }
+
+    
