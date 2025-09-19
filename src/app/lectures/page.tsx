@@ -14,19 +14,18 @@ import { useRouter } from "next/navigation";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 function LectureCard({ lecture }: { lecture: Lecture }) {
+  const imageUrl = lecture.image || 'https://cdn.thecollector.com/wp-content/uploads/2022/03/persepolis-chipiez-darius-drawing.jpg';
   return (
     <Link href={`/lectures/${lecture.id}`}>
       <Card className="overflow-hidden h-full flex flex-col group hover:shadow-xl transition-shadow duration-300">
         <CardHeader className="p-0">
           <div className="aspect-video overflow-hidden relative bg-muted">
-             {lecture.image && (
               <Image
-                src={lecture.image}
+                src={imageUrl}
                 alt={lecture.title}
                 fill
                 className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
               />
-            )}
           </div>
         </CardHeader>
         <CardContent className="p-4 flex flex-col flex-grow">
@@ -151,5 +150,3 @@ export default function LecturesPage() {
     </div>
   );
 }
-
-    
