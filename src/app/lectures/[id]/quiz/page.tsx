@@ -1,7 +1,7 @@
 
 "use client";
 
-import { notFound, useRouter, useParams } from "next/navigation";
+import { notFound, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -34,10 +34,11 @@ function QuizForm({ lecture, user }: { lecture: Lecture, user: UserData }) {
     const quizQuestions = useMemo(() => lecture.quiz || [], [lecture]);
     const isLastQuestion = currentQuestionIndex === quizQuestions.length - 1;
 
-    const schemaObject = quizQuestions.reduce((acc, q) => {
+    const schemaObject = useMemo(() => quizQuestions.reduce((acc, q) => {
         acc[q.id] = z.string({ required_error: "يرجى اختيار إجابة." });
         return acc;
-    }, {} as Record<string, z.ZodString>) || {};
+    }, {} as Record<string, z.ZodString>), [quizQuestions]) || {};
+
     const quizSchema = z.object(schemaObject);
     
     const form = useForm<z.infer<typeof quizSchema>>({
@@ -46,9 +47,11 @@ function QuizForm({ lecture, user }: { lecture: Lecture, user: UserData }) {
     });
 
     const handleNext = async () => {
-        const isValid = await form.trigger(quizQuestions[currentQuestionIndex].id);
-        if (isValid && !isLastQuestion) {
-            setCurrentQuestionIndex(prev => prev + 1);
+        if (quizQuestions[currentQuestionIndex]) {
+            const isValid = await form.trigger(quizQuestions[currentQuestionIndex].id);
+            if (isValid && !isLastQuestion) {
+                setCurrentQuestionIndex(prev => prev + 1);
+            }
         }
     };
 
@@ -106,7 +109,7 @@ function QuizForm({ lecture, user }: { lecture: Lecture, user: UserData }) {
         setShowResultDialog(true);
     }
 
-    const progressValue = ((currentQuestionIndex + 1) / (quizQuestions.length || 1)) * 100;
+    const progressValue = quizQuestions.length > 0 ? ((currentQuestionIndex + 1) / quizQuestions.length) * 100 : 0;
     const currentQuestion = quizQuestions[currentQuestionIndex];
 
 
@@ -131,7 +134,7 @@ function QuizForm({ lecture, user }: { lecture: Lecture, user: UserData }) {
                                 name={currentQuestion.id}
                                 render={({ field }) => (
                                 <FormItem className="space-y-3">
-                                    <Label className="text-lg font-semibold">
+                                    <Label className="text-lg font-bold text-primary">
                                         {currentQuestion.question}
                                     </Label>
                                     <FormControl>
@@ -301,5 +304,3 @@ export default function QuizPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
-
-    
