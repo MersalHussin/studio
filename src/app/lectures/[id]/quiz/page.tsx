@@ -7,7 +7,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
@@ -21,9 +20,10 @@ import { doc, updateDoc, arrayUnion } from "firebase/firestore";
 import { getLectureById } from "@/lib/lecture-service";
 import type { Lecture, UserData } from "@/lib/types";
 import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
 
 
-function QuizForm({ lecture, user }: { lecture: Lecture, user: UserData }) {
+function QuizForm({ lecture, user, onRetake }: { lecture: Lecture, user: UserData, onRetake?: () => void }) {
     const [isLoading, setIsLoading] = useState(false);
     const [showResultDialog, setShowResultDialog] = useState(false);
     const [quizResult, setQuizResult] = useState<{ score: number; message: string; passed: boolean } | null>(null);
@@ -92,7 +92,8 @@ function QuizForm({ lecture, user }: { lecture: Lecture, user: UserData }) {
 
         setQuizResult({ score, message, passed });
 
-        if (passed) {
+        // Add badge only if they passed and don't have it already
+        if (passed && !user.earnedBadges?.includes(lecture.id)) {
             try {
                 const userDocRef = doc(db, "users", user.uid);
                 await updateDoc(userDocRef, {
@@ -133,25 +134,24 @@ function QuizForm({ lecture, user }: { lecture: Lecture, user: UserData }) {
                                 control={form.control}
                                 name={currentQuestion.id}
                                 render={({ field }) => (
-                                <FormItem className="space-y-3">
-                                    <Label className="text-lg font-bold text-primary">
+                                <FormItem className="space-y-4">
+                                    <Label className="text-xl font-bold text-primary text-right w-full block">
                                         {currentQuestion.question}
                                     </Label>
                                     <FormControl>
-                                    <RadioGroup
-                                        onValueChange={field.onChange}
-                                        defaultValue={field.value}
-                                        className="flex flex-col space-y-2 pt-2"
-                                    >
-                                        {currentQuestion.options.map((option) => (
-                                        <FormItem key={option} className="flex items-center space-x-3 space-y-0 rtl:space-x-reverse p-3 border rounded-md has-[:checked]:bg-primary/10 has-[:checked]:border-primary transition-all">
-                                            <FormControl>
-                                                <RadioGroupItem value={option} />
-                                            </FormControl>
-                                            <Label className="font-normal cursor-pointer flex-1">{option}</Label>
-                                        </FormItem>
-                                        ))}
-                                    </RadioGroup>
+                                        <div className="flex flex-col space-y-2 items-end">
+                                            {currentQuestion.options.map((option) => (
+                                                <Button
+                                                    key={option}
+                                                    type="button"
+                                                    variant={field.value === option ? "default" : "outline"}
+                                                    className="w-full justify-end"
+                                                    onClick={() => field.onChange(option)}
+                                                >
+                                                    {option}
+                                                </Button>
+                                            ))}
+                                        </div>
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -210,28 +210,26 @@ function QuizForm({ lecture, user }: { lecture: Lecture, user: UserData }) {
                         </div>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="flex-col-reverse sm:flex-row gap-2 mt-4">
-                        {quizResult.passed ? (
-                            <>
-                                <AlertDialogAction asChild>
-                                    <Button onClick={() => router.push('/lectures')} variant="outline">
-                                        العودة للمحاضرات
-                                    </Button>
-                                </AlertDialogAction>
-                                <AlertDialogAction asChild>
-                                    <Button onClick={() => router.push('/profile')}>
-                                        عرض الشارة في ملفي الشخصي
-                                    </Button>
-                                </AlertDialogAction>
-                            </>
-                        ) : (
+                        <AlertDialogAction asChild>
+                            <Button onClick={() => router.push('/lectures')} variant="outline">
+                                العودة للمحاضرات
+                            </Button>
+                        </AlertDialogAction>
+                        <AlertDialogAction asChild>
+                            <Button onClick={() => {
+                                setShowResultDialog(false);
+                                form.reset();
+                                setCurrentQuestionIndex(0);
+                                if(onRetake) onRetake();
+                            }}>
+                                <RefreshCw className="ml-2 h-4 w-4" />
+                                إعادة الاختبار
+                            </Button>
+                        </AlertDialogAction>
+                        {quizResult.passed && (
                             <AlertDialogAction asChild>
-                                <Button onClick={() => {
-                                    setShowResultDialog(false);
-                                    form.reset();
-                                    setCurrentQuestionIndex(0);
-                                }}>
-                                    <RefreshCw className="ml-2 h-4 w-4" />
-                                    إعادة الاختبار
+                                <Button onClick={() => router.push('/profile')}>
+                                    عرض الملف الشخصي
                                 </Button>
                             </AlertDialogAction>
                         )}
@@ -248,20 +246,25 @@ export default function QuizPage({ params }: { params: { id: string } }) {
   const [lecture, setLecture] = useState<Lecture | null | undefined>(undefined);
   const router = useRouter();
   const { user, userData, loading: authLoading } = useAuth();
+  const [showQuiz, setShowQuiz] = useState(false);
+  const id = params.id;
   
   useEffect(() => {
     if (!authLoading && !user) {
       router.push('/login');
     } else if (user) {
         const fetchLecture = async () => {
-            if (params.id) {
-                const foundLecture = await getLectureById(params.id);
+            if (id) {
+                const foundLecture = await getLectureById(id);
                 setLecture(foundLecture);
+                if (foundLecture && !userData?.earnedBadges?.includes(id)) {
+                    setShowQuiz(true);
+                }
             }
         }
         fetchLecture();
     }
-  }, [user, authLoading, router, params]);
+  }, [user, authLoading, router, id, userData]);
   
   if (lecture === undefined || authLoading || !user || !userData) {
     return <div className="flex justify-center items-center h-screen"><Loader2 className="h-8 w-8 animate-spin" /></div>
@@ -271,7 +274,7 @@ export default function QuizPage({ params }: { params: { id: string } }) {
     notFound();
   }
 
-  if (userData.earnedBadges?.includes(lecture.id)) {
+  if (!showQuiz && userData.earnedBadges?.includes(id)) {
     return (
         <div className="container mx-auto px-4 py-12 text-center">
             <Card className="max-w-md mx-auto">
@@ -282,14 +285,14 @@ export default function QuizPage({ params }: { params: { id: string } }) {
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-muted-foreground mb-6">لقد حصلت على شارة هذه المحاضرة. يمكنك استعراضها في ملفك الشخصي.</p>
+                    <p className="text-muted-foreground mb-6">لقد حصلت على شارة هذه المحاضرة. هل ترغب في إعادة الاختبار للمراجعة؟</p>
                     <div className="flex justify-center gap-4">
                         <Button asChild variant="outline">
                             <Link href="/lectures">العودة للمحاضرات</Link>
                         </Button>
-                        <Button asChild>
-                            <Link href="/profile">الذهاب للملف الشخصي</Link>
-
+                        <Button onClick={() => setShowQuiz(true)}>
+                            <RefreshCw className="ml-2 h-4 w-4" />
+                            إعادة الاختبار
                         </Button>
                     </div>
                 </CardContent>
@@ -300,7 +303,8 @@ export default function QuizPage({ params }: { params: { id: string } }) {
 
   return (
     <div className="container mx-auto px-4 py-12">
-        <QuizForm lecture={lecture} user={userData} />
+        <QuizForm lecture={lecture} user={userData} onRetake={() => setShowQuiz(false)} />
     </div>
   );
 }
+
