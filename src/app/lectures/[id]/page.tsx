@@ -34,7 +34,7 @@ export default function LecturePage({ params }: { params: { id: string } }) {
         }
     }
     fetchLecture();
-  }, [params.id]);
+  }, [params]);
 
 
   if (lecture === undefined) {
