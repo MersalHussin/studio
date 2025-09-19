@@ -62,7 +62,7 @@ const lectureSchema = z.object({
     id: z.string().default(() => `lecture_${new Date().getTime()}`),
     title: z.string().min(1, "العنوان مطلوب"),
     description: z.string().min(1, "الوصف مطلوب"),
-    pdfUrl: z.string().url("رابط PDF غير صالح"),
+    pdfUrl: z.string().optional(),
     image: z.string().default(''), // Will be populated from the group's imageUrl
     quiz: z.array(quizQuestionSchema).default([]),
 });
@@ -71,7 +71,7 @@ const lectureGroupSchema = z.object({
     mainTitle: z.string().min(1, "العنوان الرئيسي مطلوب"),
     academicYear: z.string().min(1, "الفرقة الدراسية مطلوبة"),
     semester: z.string().min(1, "الفصل الدراسي مطلوب"),
-    imageUrl: z.string().url("رابط الصورة غير صالح").or(z.literal('')),
+    imageUrl: z.string().optional(),
     lectures: z.array(lectureSchema).default([])
 });
 
@@ -104,9 +104,9 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
             // Populate the image for each lecture from the group's imageUrl
             const lecturesWithImage = values.lectures.map(lecture => ({
                 ...lecture,
-                image: values.imageUrl
+                image: values.imageUrl || ''
             }));
-            const groupData = { ...values, lectures: lecturesWithImage };
+            const groupData = { ...values, lectures: lecturesWithImage, imageUrl: values.imageUrl || '' };
 
             if (group?.id) {
                 await updateLectureGroup({ ...groupData, id: group.id });
@@ -416,3 +416,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    
