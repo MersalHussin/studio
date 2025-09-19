@@ -21,6 +21,12 @@ import {
   DialogClose
 } from "@/components/ui/dialog";
 import {
+    Accordion,
+    AccordionContent,
+    AccordionItem,
+    AccordionTrigger,
+} from "@/components/ui/accordion";
+import {
     Form,
     FormControl,
     FormField,
@@ -32,7 +38,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { LectureGroup } from "@/lib/types";
-import { PlusCircle, Edit, Trash2, Loader2, BookCopy } from "lucide-react";
+import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical } from "lucide-react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -74,6 +80,8 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
         control: form.control,
         name: "lectures"
     });
+
+    const [activeAccordionItem, setActiveAccordionItem] = useState<string | undefined>(fields.length > 0 ? fields[fields.length - 1].id : undefined);
   
     async function onSubmit(values: z.infer<typeof lectureGroupSchema>) {
         try {
@@ -90,6 +98,13 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
             console.error("Error saving lecture group", error);
             toast({ title: "حدث خطأ", description: "لم نتمكن من حفظ المجموعة.", variant: "destructive" });
         }
+    }
+
+    const handleAddLecture = () => {
+        const newLectureId = `lecture_${new Date().getTime()}`;
+        append({ id: newLectureId, title: '', description: '', pdfUrl: '', image: 'lecture-1' });
+        // Automatically open the newly added lecture
+        setActiveAccordionItem(newLectureId);
     }
 
     return (
@@ -124,25 +139,45 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
                     )} />
                 </div>
 
-                <div className="space-y-4">
+                <div className="space-y-2">
                     <h3 className="text-lg font-medium border-b pb-2">المحاضرات</h3>
-                    {fields.map((field, index) => (
-                        <div key={field.id} className="p-4 border rounded-md relative">
-                             <Button type="button" variant="ghost" size="icon" className="absolute top-2 left-2 text-destructive" onClick={() => remove(index)}>
-                                <Trash2 className="h-4 w-4" />
-                            </Button>
-                            <FormField control={form.control} name={`lectures.${index}.title`} render={({ field }) => (
-                                <FormItem><FormLabel>عنوان المحاضرة</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name={`lectures.${index}.description`} render={({ field }) => (
-                                <FormItem className="mt-2"><FormLabel>الوصف</FormLabel><FormControl><Textarea {...field} rows={2} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                             <FormField control={form.control} name={`lectures.${index}.pdfUrl`} render={({ field }) => (
-                                <FormItem  className="mt-2"><FormLabel>رابط PDF</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                        </div>
-                    ))}
-                     <Button type="button" variant="outline" size="sm" onClick={() => append({ id: `lecture_${new Date().getTime()}`, title: '', description: '', pdfUrl: '', image: 'lecture-1' })}>
+                    <Accordion 
+                        type="single" 
+                        collapsible 
+                        className="w-full" 
+                        value={activeAccordionItem}
+                        onValueChange={setActiveAccordionItem}
+                    >
+                        {fields.map((field, index) => (
+                            <AccordionItem value={field.id} key={field.id} className="border-b-0 border rounded-md mb-2 overflow-hidden">
+                                <AccordionTrigger className="p-3 bg-slate-50 hover:no-underline">
+                                    <div className="flex items-center gap-2 w-full">
+                                        <GripVertical className="h-5 w-5 text-muted-foreground" />
+                                        <span className="font-medium text-sm flex-1 text-right truncate">
+                                            {form.watch(`lectures.${index}.title`) || 'محاضرة جديدة'}
+                                        </span>
+                                        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={(e) => { e.stopPropagation(); remove(index);}}>
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                </AccordionTrigger>
+                                <AccordionContent className="p-4 pt-2">
+                                     <div className="space-y-3">
+                                        <FormField control={form.control} name={`lectures.${index}.title`} render={({ field }) => (
+                                            <FormItem><FormLabel>عنوان المحاضرة</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                        )} />
+                                        <FormField control={form.control} name={`lectures.${index}.description`} render={({ field }) => (
+                                            <FormItem><FormLabel>الوصف</FormLabel><FormControl><Textarea {...field} rows={2} /></FormControl><FormMessage /></FormItem>
+                                        )} />
+                                        <FormField control={form.control} name={`lectures.${index}.pdfUrl`} render={({ field }) => (
+                                            <FormItem><FormLabel>رابط PDF</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                        )} />
+                                    </div>
+                                </AccordionContent>
+                            </AccordionItem>
+                        ))}
+                    </Accordion>
+                     <Button type="button" variant="outline" size="sm" onClick={handleAddLecture}>
                         <PlusCircle className="mr-2 h-4 w-4" /> إضافة محاضرة
                     </Button>
                 </div>
@@ -231,7 +266,7 @@ export default function AdminPage() {
             )}
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button onClick={() => setSelectedGroup(null)}>
+                <Button onClick={() => { setSelectedGroup(null); setIsDialogOpen(true); }}>
                     <PlusCircle className="mr-2 h-4 w-4" /> إضافة مجموعة
                 </Button>
               </DialogTrigger>
@@ -282,3 +317,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    
