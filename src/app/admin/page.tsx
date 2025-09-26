@@ -38,8 +38,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { LectureGroup } from "@/lib/types";
-import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical, FileQuestion } from "lucide-react";
+import { LectureGroup, UserData } from "@/lib/types";
+import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical, FileQuestion, Users, CheckCircle, XCircle } from "lucide-react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -47,9 +47,11 @@ import { ACADEMIC_YEARS } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
-import { addLectureGroup, deleteLectureGroup, getLectureGroups, updateLectureGroup, seedLectures } from "@/lib/lecture-service";
+import { addLectureGroup, deleteLectureGroup, getLectureGroups, updateLectureGroup, seedLectures, getUsers, updateUserApproval } from "@/lib/lecture-service";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
 
 const quizQuestionSchema = z.object({
     id: z.string().default(() => `question_${new Date().getTime()}`),
@@ -102,7 +104,6 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
     async function onSubmit(values: z.infer<typeof lectureGroupSchema>) {
         try {
             const finalImageUrl = values.imageUrl || undefined;
-            // Populate the image for each lecture from the group's imageUrl
             const lecturesWithImage = values.lectures.map(lecture => ({
                 ...lecture,
                 image: finalImageUrl
@@ -127,7 +128,6 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
     const handleAddLecture = () => {
         const newLectureId = `lecture_${new Date().getTime()}`;
         append({ id: newLectureId, title: '', description: '', pdfUrl: '', image: undefined, quiz: [] });
-        // Automatically open the newly added lecture
         setActiveAccordionItem(newLectureId);
     }
 
@@ -145,7 +145,7 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
                     <FormItem><FormLabel>عنوان المجموعة</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
                  <FormField control={form.control} name="imageUrl" render={({ field }) => (
-                    <FormItem><FormLabel>رابط صورة المجموعة</FormLabel><FormControl><Input {...field} placeholder="https://example.com/image.jpg" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>رابط صورة المجموعة (اختياري)</FormLabel><FormControl><Input {...field} placeholder="https://example.com/image.jpg" /></FormControl><FormMessage /></FormItem>
                 )} />
                 <div className="grid grid-cols-2 gap-4">
                     <FormField control={form.control} name="academicYear" render={({ field }) => (
@@ -290,6 +290,169 @@ function LectureAccordionItem({ lectureIndex, form, removeLecture }: { lectureIn
     );
 }
 
+function UsersManagement() {
+    const [users, setUsers] = useState<UserData[]>([]);
+    const [loading, setLoading] = useState(true);
+    const { toast } = useToast();
+
+    const fetchUsers = async () => {
+        setLoading(true);
+        const usersList = await getUsers();
+        setUsers(usersList);
+        setLoading(false);
+    }
+
+    useEffect(() => {
+        fetchUsers();
+    }, []);
+
+    const handleApprovalChange = async (userId: string, isApproved: boolean) => {
+        try {
+            await updateUserApproval(userId, isApproved);
+            setUsers(users.map(u => u.uid === userId ? { ...u, isApproved } : u));
+            toast({
+                title: "تم التحديث",
+                description: `تم ${isApproved ? 'الموافقة على' : 'إلغاء موافقة'} المستخدم بنجاح.`,
+            });
+        } catch (error) {
+            toast({
+                title: "خطأ",
+                description: "لم نتمكن من تحديث حالة المستخدم.",
+                variant: "destructive",
+            });
+        }
+    }
+
+    return (
+      <div className="border rounded-lg">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>الاسم</TableHead>
+              <TableHead>البريد الإلكتروني</TableHead>
+              <TableHead>الفرقة</TableHead>
+              <TableHead>الحالة</TableHead>
+              <TableHead>تفعيل</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+                <TableRow><TableCell colSpan={5} className="text-center"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow>
+            ) : users.length > 0 ? (
+                users.map((user) => (
+                <TableRow key={user.uid}>
+                    <TableCell className="font-medium">{user.displayName}</TableCell>
+                    <TableCell>{user.email}</TableCell>
+                    <TableCell>{user.academicYear}</TableCell>
+                    <TableCell>
+                        {user.isApproved ? (
+                            <span className="flex items-center gap-2 text-green-600"><CheckCircle className="h-4 w-4" />مُفعّل</span>
+                        ) : (
+                            <span className="flex items-center gap-2 text-red-600"><XCircle className="h-4 w-4" />غير مُفعّل</span>
+                        )}
+                    </TableCell>
+                    <TableCell>
+                        <Switch
+                            checked={user.isApproved}
+                            onCheckedChange={(checked) => handleApprovalChange(user.uid, checked)}
+                            aria-label={`تفعيل حساب ${user.displayName}`}
+                        />
+                    </TableCell>
+                </TableRow>
+                ))
+            ) : (
+                <TableRow><TableCell colSpan={5} className="text-center h-24">لا يوجد مستخدمون مسجلون بعد.</TableCell></TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    );
+}
+
+function LecturesManagement({ lectureGroups, fetchAndSetLectureGroups, onEdit, onSeed }: { 
+    lectureGroups: LectureGroup[], 
+    fetchAndSetLectureGroups: () => void,
+    onEdit: (group: LectureGroup) => void,
+    onSeed: () => void 
+}) {
+    const [loadingData, setLoadingData] = useState(true);
+    const { toast } = useToast();
+
+    useEffect(() => {
+        if(lectureGroups) {
+            setLoadingData(false);
+        }
+    }, [lectureGroups]);
+
+    const handleDelete = async (id: string) => {
+        if (!id) return;
+        if (confirm("هل أنت متأكد من رغبتك في حذف هذه المجموعة؟ لا يمكن التراجع عن هذا الإجراء.")) {
+            try {
+              await deleteLectureGroup(id);
+              toast({ title: "تم الحذف", description: "تم حذف مجموعة المحاضرات بنجاح.", variant: "destructive" });
+              fetchAndSetLectureGroups();
+            } catch (error) {
+              toast({ title: "خطأ", description: "لم نتمكن من حذف المجموعة.", variant: "destructive" });
+            }
+        }
+    }
+  
+    return (
+        <>
+            <div className="flex justify-end items-center mb-4">
+                <div className="flex gap-2">
+                    {lectureGroups.length === 0 && (
+                        <Button onClick={onSeed} variant="outline">
+                            <BookCopy className="mr-2 h-4 w-4" /> إضافة البيانات الأولية
+                        </Button>
+                    )}
+                    <DialogTrigger asChild>
+                        <Button onClick={() => onEdit(null as any)}>
+                            <PlusCircle className="mr-2 h-4 w-4" /> إضافة مجموعة
+                        </Button>
+                    </DialogTrigger>
+                </div>
+            </div>
+            <div className="border rounded-lg">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>عنوان المجموعة</TableHead>
+                            <TableHead>الفرقة</TableHead>
+                            <TableHead>عدد المحاضرات</TableHead>
+                            <TableHead>الإجراءات</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {loadingData ? (
+                            <TableRow><TableCell colSpan={4} className="text-center"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow>
+                        ) : lectureGroups.length > 0 ? (
+                            lectureGroups.map((group) => (
+                            <TableRow key={group.id}>
+                                <TableCell className="font-medium">{group.mainTitle}</TableCell>
+                                <TableCell>{group.academicYear} - {group.semester}</TableCell>
+                                <TableCell>{group.lectures.length}</TableCell>
+                                <TableCell>
+                                    <div className="flex gap-2">
+                                        <Button variant="ghost" size="icon" onClick={() => onEdit(group)}>
+                                            <Edit className="h-4 w-4" />
+                                        </Button>
+                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => group.id && handleDelete(group.id)}>
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                </TableCell>
+                            </TableRow>
+                            ))
+                        ) : (
+                            <TableRow><TableCell colSpan={4} className="text-center h-24">لا توجد مجموعات محاضرات. ابدأ بإضافة واحدة أو بإضافة البيانات الأولية.</TableCell></TableRow>
+                        )}
+                    </TableBody>
+                </Table>
+            </div>
+        </>
+    );
+}
 
 export default function AdminPage() {
   const [lectureGroups, setLectureGroups] = useState<LectureGroup[]>([]);
@@ -329,15 +492,9 @@ export default function AdminPage() {
     fetchAndSetLectureGroups();
   };
 
-  const handleDelete = async (id: string) => {
-      if (!id) return;
-      try {
-        await deleteLectureGroup(id);
-        toast({ title: "تم الحذف", description: "تم حذف مجموعة المحاضرات بنجاح.", variant: "destructive" });
-        fetchAndSetLectureGroups();
-      } catch (error) {
-        toast({ title: "خطأ", description: "لم نتمكن من حذف المجموعة.", variant: "destructive" });
-      }
+  const handleEdit = (group: LectureGroup) => {
+    setSelectedGroup(group);
+    setIsDialogOpen(true);
   }
 
   const handleSeed = async () => {
@@ -355,65 +512,33 @@ export default function AdminPage() {
     <div className="container mx-auto px-4 py-12">
       <div className="flex justify-between items-center mb-8">
         <div>
-            <h1 className="text-3xl font-bold">لوحة إدارة المحاضرات</h1>
-            <p className="text-muted-foreground">إدارة مجموعات المحاضرات والمحتوى التعليمي.</p>
-        </div>
-        <div className="flex gap-2">
-            {lectureGroups.length === 0 && (
-                <Button onClick={handleSeed} variant="outline">
-                    <BookCopy className="mr-2 h-4 w-4" /> إضافة البيانات الأولية
-                </Button>
-            )}
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-              <DialogTrigger asChild>
-                <Button onClick={() => { setSelectedGroup(null); setIsDialogOpen(true); }}>
-                    <PlusCircle className="mr-2 h-4 w-4" /> إضافة مجموعة
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-3xl">
-                <LectureGroupForm group={selectedGroup} onSave={handleSave} closeDialog={() => setIsDialogOpen(false)} />
-              </DialogContent>
-            </Dialog>
+            <h1 className="text-3xl font-bold">لوحة الإدارة</h1>
+            <p className="text-muted-foreground">إدارة المحتوى التعليمي والمستخدمين.</p>
         </div>
       </div>
-
-      <div className="border rounded-lg">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>عنوان المجموعة</TableHead>
-              <TableHead>الفرقة</TableHead>
-              <TableHead>عدد المحاضرات</TableHead>
-              <TableHead>الإجراءات</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loadingData ? (
-                <TableRow><TableCell colSpan={4} className="text-center"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow>
-            ) : lectureGroups.length > 0 ? (
-                lectureGroups.map((group) => (
-                <TableRow key={group.id}>
-                    <TableCell className="font-medium">{group.mainTitle}</TableCell>
-                    <TableCell>{group.academicYear} - {group.semester}</TableCell>
-                    <TableCell>{group.lectures.length}</TableCell>
-                    <TableCell>
-                    <div className="flex gap-2">
-                        <Button variant="ghost" size="icon" onClick={() => { setSelectedGroup(group); setIsDialogOpen(true); }}>
-                            <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => group.id && handleDelete(group.id)}>
-                            <Trash2 className="h-4 w-4" />
-                        </Button>
-                    </div>
-                    </TableCell>
-                </TableRow>
-                ))
-            ) : (
-                <TableRow><TableCell colSpan={4} className="text-center h-24">لا توجد مجموعات محاضرات. ابدأ بإضافة واحدة أو بإضافة البيانات الأولية.</TableCell></TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Tabs defaultValue="lectures" className="w-full">
+            <TabsList>
+                <TabsTrigger value="lectures">إدارة المحاضرات</TabsTrigger>
+                <TabsTrigger value="users">إدارة المستخدمين</TabsTrigger>
+            </TabsList>
+            <TabsContent value="lectures" className="mt-6">
+                <LecturesManagement 
+                    lectureGroups={lectureGroups} 
+                    fetchAndSetLectureGroups={fetchAndSetLectureGroups} 
+                    onEdit={handleEdit}
+                    onSeed={handleSeed}
+                />
+            </TabsContent>
+            <TabsContent value="users" className="mt-6">
+                <UsersManagement />
+            </TabsContent>
+        </Tabs>
+        <DialogContent className="sm:max-w-3xl">
+            <LectureGroupForm group={selectedGroup} onSave={handleSave} closeDialog={() => setIsDialogOpen(false)} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

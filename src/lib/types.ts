@@ -14,6 +14,7 @@ export type UserData = {
     academicYear: AcademicYear;
     earnedBadges: string[];
     isAdmin?: boolean;
+    isApproved?: boolean;
 };
 
 export type User = {
@@ -36,16 +37,16 @@ export type Lecture = {
   title: string;
   description: string;
   pdfUrl: string;
-  image?: string; // Now an optional URL, not a placeholder ID
+  image?: string;
   quiz: QuizQuestion[];
 };
 
 export type LectureGroup = {
-  id?: string; // ID is optional, will be assigned by Firestore
+  id?: string;
   mainTitle: string;
   academicYear: AcademicYear;
   semester: Semester;
-  imageUrl?: string; // URL for the group's image, now optional
+  imageUrl?: string;
   lectures: Lecture[];
 }
 export type Article = {
@@ -55,5 +56,3 @@ export type Article = {
   content: string;
   image: string; // Placeholder image ID
 };
-
-    

@@ -2,16 +2,8 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User as FirebaseUser, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
-
-interface UserData {
-    uid: string;
-    displayName: string;
-    email: string;
-    academicYear: string;
-    earnedBadges: string[];
-    isAdmin?: boolean;
-}
+import { doc, setDoc, getDoc, onSnapshot } from 'firebase/firestore';
+import type { UserData } from '@/lib/types';
 
 interface UserContextType {
     user: FirebaseUser | null;
@@ -30,22 +22,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+        const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
             setLoading(true);
             if (user) {
-                const userDoc = await getDoc(doc(db, "users", user.uid));
-                if (userDoc.exists()) {
-                    setUserData(userDoc.data() as UserData);
-                }
                 setUser(user);
+                // Listen for real-time updates to user data
+                const userDocRef = doc(db, "users", user.uid);
+                const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
+                    if (doc.exists()) {
+                        setUserData(doc.data() as UserData);
+                    }
+                    setLoading(false);
+                });
+                // Return cleanup function for Firestore listener
+                return () => unsubscribeFirestore();
             } else {
                 setUser(null);
                 setUserData(null);
+                setLoading(false);
             }
-            setLoading(false);
         });
-
-        return () => unsubscribe();
+        
+        // Return cleanup function for Auth listener
+        return () => unsubscribeAuth();
     }, []);
 
     const login = (email: string, pass: string) => {
@@ -65,12 +64,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 email,
                 academicYear,
                 earnedBadges: [],
-                isAdmin: false // Default to not an admin
+                isAdmin: false,
+                isApproved: false, // Set default approval to false
             };
             await setDoc(doc(db, "users", userCredential.user.uid), userDocData);
             
-            // We don't need to call setUser and setUserData here
-            // The onAuthStateChanged listener will handle it automatically
+            // The onAuthStateChanged listener will handle setting user and userData
             
             return userCredential;
         } finally {

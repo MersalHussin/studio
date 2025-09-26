@@ -1,9 +1,10 @@
 import { db } from './firebase';
-import { collection, getDocs, doc, getDoc, addDoc, updateDoc, deleteDoc, writeBatch, query } from 'firebase/firestore';
-import type { Lecture, LectureGroup } from './types';
+import { collection, getDocs, doc, getDoc, addDoc, updateDoc, deleteDoc, writeBatch, query, where } from 'firebase/firestore';
+import type { Lecture, LectureGroup, UserData } from './types';
 import { LECTURES as seedData } from './data';
 
 const LECTURE_GROUPS_COLLECTION = 'lectureGroups';
+const USERS_COLLECTION = 'users';
 
 // Seed initial data
 export async function seedLectures() {
@@ -68,7 +69,6 @@ export async function addLectureGroup(group: Omit<LectureGroup, 'id'>): Promise<
 export async function updateLectureGroup(group: LectureGroup): Promise<void> {
     if (!group.id) throw new Error("Group ID is required for update.");
     const docRef = doc(db, LECTURE_GROUPS_COLLECTION, group.id);
-    // Firestore doesn't like the `id` field inside the document data
     const { id, ...groupData } = group;
     await updateDoc(docRef, groupData);
 }
@@ -77,4 +77,21 @@ export async function updateLectureGroup(group: LectureGroup): Promise<void> {
 export async function deleteLectureGroup(groupId: string): Promise<void> {
     const docRef = doc(db, LECTURE_GROUPS_COLLECTION, groupId);
     await deleteDoc(docRef);
+}
+
+// Get all users (for admin panel)
+export async function getUsers(): Promise<UserData[]> {
+    const q = query(collection(db, USERS_COLLECTION), where("isAdmin", "==", false));
+    const querySnapshot = await getDocs(q);
+    const users: UserData[] = [];
+    querySnapshot.forEach((doc) => {
+        users.push({ ...doc.data() } as UserData);
+    });
+    return users;
+}
+
+// Update user approval status
+export async function updateUserApproval(userId: string, isApproved: boolean): Promise<void> {
+    const userDocRef = doc(db, USERS_COLLECTION, userId);
+    await updateDoc(userDocRef, { isApproved });
 }

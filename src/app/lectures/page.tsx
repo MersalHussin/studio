@@ -5,13 +5,14 @@ import { Input } from "@/components/ui/input";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getLectureGroups } from "@/lib/lecture-service";
 import type { Lecture, LectureGroup, Semester } from "@/lib/types";
-import { Search, Loader2 } from "lucide-react";
+import { Search, Loader2, ShieldAlert } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 function LectureCard({ lecture }: { lecture: Lecture }) {
   const imageUrl = lecture.image || 'https://cdn.thecollector.com/wp-content/uploads/2022/03/persepolis-chipiez-darius-drawing.jpg';
@@ -66,6 +67,22 @@ export default function LecturesPage() {
         <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
+  }
+
+  if (!userData.isApproved && !userData.isAdmin) {
+    return (
+        <div className="container mx-auto px-4 py-12 flex justify-center items-center">
+            <Alert variant="destructive" className="max-w-lg text-center">
+                <ShieldAlert className="h-4 w-4" />
+                <AlertTitle>الحساب قيد المراجعة</AlertTitle>
+                <AlertDescription>
+                    حسابك في انتظار الموافقة من قبل المسؤول. لن تتمكن من الوصول إلى المحاضرات حتى تتم الموافقة على حسابك.
+                    <br />
+                    شكرًا لصبرك.
+                </AlertDescription>
+            </Alert>
+        </div>
+    )
   }
   
   const userFilteredGroups = lectureGroups.filter(
