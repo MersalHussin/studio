@@ -27,34 +27,36 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
             setUser(currentUser);
-            if (currentUser) {
-                const userDocRef = doc(db, 'users', currentUser.uid);
-                // Set up the real-time listener for user data
-                const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
-                    if (doc.exists()) {
-                        setUserData(doc.data() as UserData);
-                    } else {
-                        setUserData(null);
-                    }
-                    setLoading(false);
-                }, (error) => {
-                    console.error("Firestore snapshot error:", error);
-                    setUserData(null);
-                    setLoading(false);
-                });
-                // Return the cleanup function for the firestore listener
-                return () => unsubscribeFirestore();
-            } else {
-                // No user, clear data and finish loading
+            if (!currentUser) {
                 setUserData(null);
                 setLoading(false);
             }
         });
-
-        // Return the cleanup function for the auth state listener
         return () => unsubscribe();
     }, []);
 
+    useEffect(() => {
+        if (!user) {
+            setUserData(null);
+            return;
+        }
+
+        const userDocRef = doc(db, 'users', user.uid);
+        const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
+            if (doc.exists()) {
+                setUserData(doc.data() as UserData);
+            } else {
+                setUserData(null);
+            }
+            setLoading(false);
+        }, (error) => {
+            console.error("Firestore snapshot error:", error);
+            setUserData(null);
+            setLoading(false);
+        });
+
+        return () => unsubscribeFirestore();
+    }, [user]);
 
     const login = (email: string, pass: string) => {
         setLoading(true);
