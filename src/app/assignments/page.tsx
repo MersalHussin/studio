@@ -43,9 +43,15 @@ export default function AssignmentsPage() {
   const router = useRouter();
 
   useEffect(() => {
-    if (!authLoading && !user) {
+    if (authLoading) {
+      return; // Wait until auth state is determined
+    }
+    if (!user) {
       router.push('/login');
-    } else if (user) {
+      return;
+    }
+    // Only fetch assignments if the user is approved
+    if (userData && (userData.isApproved || userData.isAdmin)) {
       const fetchAssignments = async () => {
         setLoading(true);
         try {
@@ -58,8 +64,11 @@ export default function AssignmentsPage() {
         }
       };
       fetchAssignments();
+    } else {
+        // If user is not approved, no need to fetch, just stop loading.
+        setLoading(false);
     }
-  }, [user, authLoading, router]);
+  }, [user, userData, authLoading, router]);
 
   if (authLoading || loading || !userData) {
     return (
