@@ -247,7 +247,7 @@ export default function QuizPage({ params }: { params: { id: string } }) {
   const router = useRouter();
   const { user, userData, loading: authLoading } = useAuth();
   const [showQuiz, setShowQuiz] = useState(false);
-  const { id } = params;
+  const id = params.id;
   
   useEffect(() => {
     if (!authLoading && !user) {
@@ -307,5 +307,4 @@ export default function QuizPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
-
     
