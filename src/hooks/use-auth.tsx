@@ -25,27 +25,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+        const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
             setUser(currentUser);
             if (!currentUser) {
                 setUserData(null);
                 setLoading(false);
             }
         });
-        return () => unsubscribe();
+        return () => unsubscribeAuth();
     }, []);
 
     useEffect(() => {
         if (!user) {
-            setUserData(null);
+            // If there's no user, we are not loading user data, so we can set loading to false.
+            // This case is also handled in onAuthStateChanged, but it's good to have it here for clarity.
+            if(loading) setLoading(false);
             return;
         }
 
+        // We have a user, now we fetch their data.
         const userDocRef = doc(db, 'users', user.uid);
         const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
             if (doc.exists()) {
                 setUserData(doc.data() as UserData);
             } else {
+                // This case might happen if user exists in Auth but not in Firestore.
+                // We should handle it gracefully.
                 setUserData(null);
             }
             setLoading(false);
@@ -60,7 +65,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const login = (email: string, pass: string) => {
         setLoading(true);
-        return signInWithEmailAndPassword(auth, email, pass).finally(() => setLoading(false));
+        return signInWithEmailAndPassword(auth, email, pass);
     };
 
     const register = async (email: string, pass: string, name: string, academicYear: string) => {
@@ -83,7 +88,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             
             return userCredential;
         } finally {
-            setLoading(false);
+            // setLoading will be handled by the useEffect hooks
         }
     };
     
@@ -107,6 +112,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     
 
     const logout = () => {
+        setLoading(true);
         return signOut(auth);
     };
 
