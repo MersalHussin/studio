@@ -1,3 +1,4 @@
+
 export type NavLink = {
   href: string;
   label: string;
@@ -49,10 +50,17 @@ export type LectureGroup = {
   imageUrl?: string;
   lectures: Lecture[];
 }
-export type Article = {
+
+// Types for Development Page
+export type RoadmapLink = {
+  title: string;
+  url: string;
+};
+
+export type DevelopmentField = {
   id: string;
   title: string;
-  category: 'تطوير الذات' | 'سوق العمل';
-  content: string;
-  image: string; // Placeholder image ID
+  description: string;
+  icon: string;
+  roadmap: RoadmapLink[];
 };

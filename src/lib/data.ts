@@ -1,4 +1,5 @@
-import type { LectureGroup, Article, User } from './types';
+
+import type { LectureGroup, User, DevelopmentField } from './types';
 
 // This data is now seeded into Firestore and will be fetched from there.
 // See src/lib/lecture-service.ts
@@ -14,7 +15,6 @@ export const LECTURES: LectureGroup[] = [
         title: 'المحاضرة الأولى: الشعر الحديث',
         description: 'نظرة شاملة على تطور الأدب الفارسي في العصر الحديث وأبرز رواده.',
         pdfUrl: 'https://drive.google.com/file/d/1B2F__T2p3-m4nI32sY_V0X6ZqY3R4w5q/view?usp=sharing',
-        image: 'https://picsum.photos/seed/literature/600/400',
         quiz: [
           { id: 'q1', question: 'من هو أبرز رواد الشعر الفارسي الحديث؟', options: ['حافظ الشيرازي', 'سعدي الشيرازي', 'نيما يوشيج', 'الفردوسي'], correctAnswer: 'نيما يوشيج' },
           { id: 'q2', question: 'ما هي السمة الرئيسية للأدب الحديث؟', options: ['التقليد', 'التجديد', 'الواقعية', 'الرمزية'], correctAnswer: 'التجديد' },
@@ -25,7 +25,6 @@ export const LECTURES: LectureGroup[] = [
         title: 'المحاضرة الثانية: النثر الحديث',
         description: 'تحليل لأهم الأعمال النثرية الفارسية الحديثة.',
         pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing',
-        image: 'https://picsum.photos/seed/literature/600/400',
         quiz: [
           { id: 'q1', question: 'من هو مؤلف رواية "البومة العمياء"؟', options: ['صادق هدايت', 'بزرك علوي', 'جلال آل أحمد', 'محمد علي جمال زادة'], correctAnswer: 'صادق هدايت' },
         ],
@@ -43,7 +42,6 @@ export const LECTURES: LectureGroup[] = [
             title: 'المحاضرة الأولى: الأبجدية والضمائر',
             description: 'أساسيات قواعد اللغة الفارسية من الألف إلى الياء.',
             pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing',
-            image: 'https://picsum.photos/seed/grammar/600/400',
             quiz: [
               { id: 'q1', question: 'ما هو ضمير المتكلم المفرد في الفارسية؟', options: ['من', 'تو', 'او', 'ما'], correctAnswer: 'من' },
             ],
@@ -61,7 +59,6 @@ export const LECTURES: LectureGroup[] = [
             title: 'المحاضرة الأولى: الإمبراطورية الأخمينية',
             description: 'استعراض لتاريخ الإمبراطوريات الفارسية القديمة.',
             pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing',
-            image: 'https://picsum.photos/seed/history/600/400',
             quiz: [
                { id: 'q1', question: 'من هو مؤسس الإمبراطورية الأخمينية؟', options: ['داريوس الأول', 'كورش الكبير', 'أردشير الأول', 'قمبيز الثاني'], correctAnswer: 'كورش الكبير' },
             ],
@@ -78,8 +75,7 @@ export const LECTURES: LectureGroup[] = [
             id: '4-1',
             title: 'المحاضرة الأولى: الترجمة الأدبية',
             description: 'تقنيات وأساليب الترجمة الأدبية والإعلامية.',
-            pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing', // Dummy link
-            image: 'https://picsum.photos/seed/translation/600/400',
+            pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing',
             quiz: [
                { id: 'q1', question: 'ما هو التحدي الأكبر في الترجمة الشعرية؟', options: ['نقل المعنى', 'نقل الوزن والقافية', 'نقل الصورة الشعرية', 'كل ما سبق'], correctAnswer: 'كل ما سبق' },
             ],
@@ -97,7 +93,6 @@ export const LECTURES: LectureGroup[] = [
             title: 'المحاضرة الأولى: علم العروض',
             description: 'دراسة أوزان الشعر الفارسي وبحوره.',
             pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing',
-            image: 'https://picsum.photos/seed/poetry/600/400',
             quiz: [
                { id: 'q1', question: 'ما هو أشهر وزن في الشعر الفارسي الكلاسيكي؟', options: ['الرباعي', 'المثنوي', 'الغزل', 'القصيدة'], correctAnswer: 'المثنوي' },
             ],
@@ -106,29 +101,47 @@ export const LECTURES: LectureGroup[] = [
   },
 ];
 
-export const ARTICLES: Article[] = [
+
+export const DEVELOPMENT_ROADMAPS: DevelopmentField[] = [
     {
-        id: '1',
-        title: 'كيف تستخدم مهاراتك في اللغة الفارسية بسوق العمل؟',
-        category: 'سوق العمل',
-        content: 'محتوى المقال هنا...',
-        image: 'article-1'
+        id: 'programming',
+        title: 'البرمجة وتطوير المواقع',
+        icon: 'programming',
+        description: 'ابدأ رحلتك في عالم البرمجة وتعلم كيفية بناء المواقع والتطبيقات. هذا المسار يغطي الأساسيات والتقنيات المتقدمة.',
+        roadmap: [
+            { title: 'أساسيات HTML', url: '#' },
+            { title: 'تعلم CSS للتصميم', url: '#' },
+            { title: 'مقدمة في JavaScript', url: '#' },
+            { title: 'تعلم React لبناء الواجهات', url: '#' },
+            { title: 'بناء الواجهات الخلفية مع Node.js', url: '#' },
+        ]
     },
     {
-        id: '2',
-        title: 'أفضل 5 طرق لتطوير مهارة المحادثة',
-        category: 'تطوير الذات',
-        content: 'محتوى المقال هنا...',
-        image: 'article-2'
+        id: 'design',
+        title: 'التصميم والجرافيك',
+        icon: 'design',
+        description: 'أطلق العنان لإبداعك وتعلم أساسيات التصميم الجرافيكي وتصميم واجهات المستخدم لتصنع تجارب بصرية مذهلة.',
+        roadmap: [
+            { title: 'مبادئ التصميم الجرافيكي', url: '#' },
+            { title: 'تعلم Adobe Photoshop', url: '#' },
+            { title: 'أساسيات تصميم الشعارات', url: '#' },
+            { title: 'تصميم واجهات المستخدم (UI/UX) مع Figma', url: '#' },
+        ]
     },
     {
-        id: '3',
-        title: 'فرص الدراسات العليا في إيران للطلاب الأجانب',
-        category: 'سوق العمل',
-        content: 'محتوى المقال هنا...',
-        image: 'article-3'
+        id: 'linkedin',
+        title: 'بناء ملف شخصي احترافي على LinkedIn',
+        icon: 'linkedin',
+        description: 'تعلم كيفية إنشاء ملف شخصي قوي على LinkedIn يجذب فرص العمل ويساعدك على بناء شبكة علاقات مهنية.',
+        roadmap: [
+            { title: 'كتابة عنوان احترافي (Headline)', url: '#' },
+            { title: 'صياغة قسم "حول" (About) جذاب', url: '#' },
+            { title: 'إضافة المهارات والتوصيات', url: '#' },
+            { title: 'استراتيجيات التواصل وبناء الشبكات', url: '#' },
+        ]
     }
 ];
+
 
 export const MOCK_USER: User = {
     id: 'user-1',
