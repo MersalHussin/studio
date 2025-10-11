@@ -28,15 +28,15 @@ export default function LecturePage({ params }: { params: { id: string } }) {
   const [lecture, setLecture] = useState<Lecture | null | undefined>(undefined);
   
   useEffect(() => {
-    const id = params.id;
     const fetchLecture = async () => {
+        const id = params.id;
         if (id) {
             const foundLecture = await getLectureById(id);
             setLecture(foundLecture);
         }
     }
     fetchLecture();
-  }, [params.id]);
+  }, [params]);
 
 
   if (lecture === undefined) {
