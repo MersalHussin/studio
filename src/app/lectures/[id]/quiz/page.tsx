@@ -247,24 +247,23 @@ export default function QuizPage({ params }: { params: { id: string } }) {
   const router = useRouter();
   const { user, userData, loading: authLoading } = useAuth();
   const [showQuiz, setShowQuiz] = useState(false);
-  const id = params.id;
   
   useEffect(() => {
     if (!authLoading && !user) {
       router.push('/login');
     } else if (user) {
         const fetchLecture = async () => {
-            if (id) {
-                const foundLecture = await getLectureById(id);
+            if (params.id) {
+                const foundLecture = await getLectureById(params.id);
                 setLecture(foundLecture);
-                if (foundLecture && !userData?.earnedBadges?.includes(id)) {
+                if (foundLecture && !userData?.earnedBadges?.includes(params.id)) {
                     setShowQuiz(true);
                 }
             }
         }
         fetchLecture();
     }
-  }, [user, authLoading, router, id, userData]);
+  }, [user, authLoading, router, params.id, userData]);
   
   if (lecture === undefined || authLoading || !user || !userData) {
     return <div className="flex justify-center items-center h-screen"><Loader2 className="h-8 w-8 animate-spin" /></div>
@@ -274,7 +273,7 @@ export default function QuizPage({ params }: { params: { id: string } }) {
     notFound();
   }
 
-  if (!showQuiz && userData.earnedBadges?.includes(id)) {
+  if (!showQuiz && userData.earnedBadges?.includes(params.id)) {
     return (
         <div className="container mx-auto px-4 py-12 text-center">
             <Card className="max-w-md mx-auto">
@@ -307,4 +306,3 @@ export default function QuizPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
-
