@@ -22,25 +22,34 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+        const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
             setLoading(true);
             if (user) {
                 setUser(user);
-                // Listen for real-time updates to user data
                 const userDocRef = doc(db, "users", user.uid);
-                const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
-                    if (doc.exists()) {
-                        setUserData(doc.data() as UserData);
+                
+                // Fetch user data once to check for admin status
+                const initialDoc = await getDoc(userDocRef);
+                if (initialDoc.exists()) {
+                    const initialData = initialDoc.data() as UserData;
+                    setUserData(initialData);
+
+                    // Only set up a real-time listener for non-admins
+                    if (!initialData.isAdmin) {
+                        const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
+                            if (doc.exists()) {
+                                setUserData(doc.data() as UserData);
+                            }
+                        });
+                        // Return cleanup function for Firestore listener
+                        return () => unsubscribeFirestore();
                     }
-                    setLoading(false);
-                });
-                // Return cleanup function for Firestore listener
-                return () => unsubscribeFirestore();
+                }
             } else {
                 setUser(null);
                 setUserData(null);
-                setLoading(false);
             }
+            setLoading(false);
         });
         
         // Return cleanup function for Auth listener
