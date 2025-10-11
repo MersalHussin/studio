@@ -1,7 +1,7 @@
 
 'use client';
 
-import { icons, LucideProps } from 'lucide-react';
+import { icons, LucideProps, HelpCircle } from 'lucide-react';
 import { memo } from 'react';
 
 interface DynamicIconProps extends LucideProps {
@@ -13,7 +13,7 @@ const DynamicIcon = memo(({ name, ...props }: DynamicIconProps) => {
 
   if (!LucideIcon) {
     // Return a default icon or null if the name is invalid
-    return <icons.HelpCircle {...props} />;
+    return <HelpCircle {...props} />;
   }
 
   return <LucideIcon {...props} />;
