@@ -40,7 +40,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { LectureGroup, UserData, DevelopmentField, RoadmapLink } from "@/lib/types";
-import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical, FileQuestion, Users, CheckCircle, XCircle, Sparkles, Link as LinkIcon, Code, Palette, Linkedin } from "lucide-react";
+import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical, FileQuestion, Users, CheckCircle, XCircle, Sparkles, Link as LinkIcon } from "lucide-react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -68,7 +68,6 @@ const lectureSchema = z.object({
     title: z.string().min(1, "العنوان مطلوب"),
     description: z.string().min(1, "الوصف مطلوب"),
     pdfUrl: z.string().optional(),
-    image: z.string().optional(),
     quiz: z.array(quizQuestionSchema).default([]),
 });
 
@@ -76,7 +75,6 @@ const lectureGroupSchema = z.object({
     mainTitle: z.string().min(1, "العنوان الرئيسي مطلوب"),
     academicYear: z.string().min(1, "الفرقة الدراسية مطلوبة"),
     semester: z.string().min(1, "الفصل الدراسي مطلوب"),
-    imageUrl: z.string().optional(),
     lectures: z.array(lectureSchema).default([])
 });
 
@@ -105,7 +103,6 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
         mainTitle: "",
         academicYear: "الأولى",
         semester: "الأول",
-        imageUrl: "",
         lectures: [],
       },
     });
@@ -119,12 +116,7 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
   
     async function onSubmit(values: z.infer<typeof lectureGroupSchema>) {
         try {
-            const finalImageUrl = values.imageUrl || undefined;
-            const lecturesWithImage = values.lectures.map(lecture => ({
-                ...lecture,
-                image: lecture.image || finalImageUrl
-            }));
-            const groupData = { ...values, lectures: lecturesWithImage, imageUrl: finalImageUrl };
+            const groupData = values;
 
             if (group?.id) {
                 await updateLectureGroup({ ...groupData, id: group.id });
@@ -143,7 +135,7 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
 
     const handleAddLecture = () => {
         const newLectureId = `lecture_${new Date().getTime()}`;
-        append({ id: newLectureId, title: '', description: '', pdfUrl: '', image: undefined, quiz: [] });
+        append({ id: newLectureId, title: '', description: '', pdfUrl: '', quiz: [] });
         setActiveAccordionItem(newLectureId);
     }
 
@@ -159,9 +151,6 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
             <div className="max-h-[70vh] overflow-y-auto p-4 space-y-4">
                 <FormField control={form.control} name="mainTitle" render={({ field }) => (
                     <FormItem><FormLabel>عنوان المجموعة</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                )} />
-                 <FormField control={form.control} name="imageUrl" render={({ field }) => (
-                    <FormItem><FormLabel>رابط صورة المجموعة (اختياري)</FormLabel><FormControl><Input {...field} placeholder="https://example.com/image.jpg" /></FormControl><FormMessage /></FormItem>
                 )} />
                 <div className="grid grid-cols-2 gap-4">
                     <FormField control={form.control} name="academicYear" render={({ field }) => (
@@ -464,7 +453,7 @@ function DevFieldForm({ field, onSave, closeDialog }: { field?: DevelopmentField
         defaultValues: field || { title: "", description: "", icon: "BookHeart", roadmap: [] },
     });
 
-    const { fields, append, remove, move } = useFieldArray({
+    const { fields, append, remove } = useFieldArray({
         control: form.control,
         name: "roadmap"
     });

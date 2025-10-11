@@ -191,7 +191,7 @@ export async function addDevelopmentField(field: Omit<DevelopmentField, 'id'>) {
 // Update an existing development field
 export async function updateDevelopmentField(field: DevelopmentField) {
     if (!field.id) throw new Error("Field ID is required for update.");
-    const docRef = doc(db, DEV_FIELDS_COLLECTION, field.id);
+    const docRef = doc(db, DEV_FIELDS_COLlection, field.id);
     const { id, ...fieldData } = field;
     return updateDoc(docRef, fieldData).catch(serverError => {
         const permissionError = new FirestorePermissionError({

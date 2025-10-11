@@ -1,39 +1,30 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getLectureGroups } from "@/lib/lecture-service";
 import type { Lecture, LectureGroup, Semester } from "@/lib/types";
-import { Search, Loader2, ShieldAlert } from "lucide-react";
-import Image from "next/image";
+import { Search, Loader2, ShieldAlert, ChevronLeft, FileText } from "lucide-react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
-function LectureCard({ lecture }: { lecture: Lecture }) {
-  const imageUrl = lecture.image || 'https://cdn.thecollector.com/wp-content/uploads/2022/03/persepolis-chipiez-darius-drawing.jpg';
+function LectureLink({ lecture }: { lecture: Lecture }) {
   return (
     <Link href={`/lectures/${lecture.id}`}>
-      <Card className="overflow-hidden h-full flex flex-col group hover:shadow-xl transition-shadow duration-300">
-        <CardHeader className="p-0">
-          <div className="aspect-video overflow-hidden relative bg-muted">
-              <Image
-                src={imageUrl}
-                alt={lecture.title}
-                fill
-                className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
-              />
+      <div className="flex items-center justify-between p-4 rounded-md bg-secondary/50 hover:bg-secondary transition-colors">
+        <div className="flex items-center gap-3">
+          <FileText className="h-5 w-5 text-primary" />
+          <div className="flex flex-col">
+            <span className="font-medium">{lecture.title}</span>
+            <span className="text-sm text-muted-foreground">{lecture.description}</span>
           </div>
-        </CardHeader>
-        <CardContent className="p-4 flex flex-col flex-grow">
-          <h3 className="text-lg font-bold mb-2 flex-grow">{lecture.title}</h3>
-          <p className="text-sm text-muted-foreground">{lecture.description}</p>
-        </CardContent>
-      </Card>
+        </div>
+        <ChevronLeft className="h-5 w-5 text-muted-foreground" />
+      </div>
     </Link>
   );
 }
@@ -133,24 +124,26 @@ export default function LecturesPage() {
             <Loader2 className="h-8 w-8 animate-spin" />
          </div>
       ) : searchFilteredGroups.length > 0 ? (
-        <Accordion type="multiple" defaultValue={searchFilteredGroups.map(g => g.id || '')} className="w-full max-w-4xl mx-auto">
+        <Accordion type="multiple" defaultValue={searchFilteredGroups.map(g => g.id || '')} className="w-full max-w-4xl mx-auto space-y-4">
             {searchFilteredGroups.map((group) => (
-            <AccordionItem value={group.id || ''} key={group.id}>
-                <AccordionTrigger className="text-xl font-bold">
+            <AccordionItem value={group.id || ''} key={group.id} className="border rounded-lg overflow-hidden">
+                <AccordionTrigger className="text-xl font-bold p-6 bg-card hover:no-underline">
                     <div className="flex items-center gap-4">
                         <span>{group.mainTitle}</span>
                     </div>
                 </AccordionTrigger>
-                <AccordionContent>
-                {group.lectures.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-4">
-                        {group.lectures.map((lecture) => (
-                        <LectureCard key={lecture.id} lecture={lecture} />
-                        ))}
-                    </div>
-                ) : (
-                    <p className="text-muted-foreground text-center mt-4">لا توجد محاضرات تطابق بحثك في هذه المجموعة.</p>
-                )}
+                <AccordionContent className="bg-card p-0">
+                  <div className="border-t">
+                    {group.lectures.length > 0 ? (
+                        <div className="flex flex-col gap-2 p-4">
+                            {group.lectures.map((lecture) => (
+                            <LectureLink key={lecture.id} lecture={lecture} />
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-muted-foreground text-center p-6">لا توجد محاضرات تطابق بحثك في هذه المجموعة.</p>
+                    )}
+                  </div>
                 </AccordionContent>
             </AccordionItem>
             ))}

@@ -38,7 +38,6 @@ export type Lecture = {
   title: string;
   description: string;
   pdfUrl: string;
-  image?: string;
   quiz: QuizQuestion[];
 };
 
@@ -47,7 +46,6 @@ export type LectureGroup = {
   mainTitle: string;
   academicYear: AcademicYear;
   semester: Semester;
-  imageUrl?: string;
   lectures: Lecture[];
 }
 

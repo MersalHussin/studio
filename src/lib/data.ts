@@ -8,7 +8,6 @@ export const LECTURES: LectureGroup[] = [
     mainTitle: 'مقدمة في الأدب الفارسي',
     academicYear: 'الأولى',
     semester: 'الأول',
-    imageUrl: 'https://picsum.photos/seed/literature/600/400',
     lectures: [
       {
         id: '1-1',
@@ -35,7 +34,6 @@ export const LECTURES: LectureGroup[] = [
     mainTitle: 'قواعد اللغة الفارسية',
     academicYear: 'الأولى',
     semester: 'الأول',
-    imageUrl: 'https://picsum.photos/seed/grammar/600/400',
     lectures: [
         {
             id: '2-1',
@@ -52,7 +50,6 @@ export const LECTURES: LectureGroup[] = [
     mainTitle: 'تاريخ إيران',
     academicYear: 'الثانية',
     semester: 'الأول',
-    imageUrl: 'https://picsum.photos/seed/history/600/400',
     lectures: [
         {
             id: '3-1',
@@ -69,7 +66,6 @@ export const LECTURES: LectureGroup[] = [
     mainTitle: 'فنون الترجمة',
     academicYear: 'الثالثة',
     semester: 'الثاني',
-    imageUrl: 'https://picsum.photos/seed/translation/600/400',
     lectures: [
         {
             id: '4-1',
@@ -86,10 +82,9 @@ export const LECTURES: LectureGroup[] = [
     mainTitle: 'الأوزان الشعرية',
     academicYear: 'الرابعة',
     semester: 'الثاني',
-    imageUrl: 'https://picsum.photos/seed/poetry/600/400',
     lectures: [
         {
-            id: '5-1',
+            id: '5-1_1',
             title: 'المحاضرة الأولى: علم العروض',
             description: 'دراسة أوزان الشعر الفارسي وبحوره.',
             pdfUrl: 'https://drive.google.com/file/d/1B2F_.../view?usp=sharing',
