@@ -25,38 +25,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
-            setLoading(true);
-            if (user) {
-                setUser(user);
-                const userDocRef = doc(db, "users", user.uid);
-                
-                const initialDoc = await getDoc(userDocRef);
-                if (initialDoc.exists()) {
-                    const initialData = initialDoc.data() as UserData;
-                     setUserData(initialData);
-
-                    // Set up a real-time listener for the user document
-                    const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
-                        if (doc.exists()) {
-                            setUserData(doc.data() as UserData);
-                        }
-                    }, (error) => {
-                        console.error("Snapshot listener error:", error);
-                    });
-                     // Return cleanup function for Firestore listener
-                    return () => unsubscribeFirestore();
-                }
-            } else {
-                setUser(null);
-                setUserData(null);
-            }
+        const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+            setUser(user);
             setLoading(false);
         });
         
-        // Return cleanup function for Auth listener
         return () => unsubscribeAuth();
     }, []);
+
+    useEffect(() => {
+        if (user) {
+            const userDocRef = doc(db, "users", user.uid);
+            const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
+                if (doc.exists()) {
+                    setUserData(doc.data() as UserData);
+                } else {
+                    setUserData(null);
+                }
+            }, (error) => {
+                console.error("Snapshot listener error:", error);
+                setUserData(null);
+            });
+            
+            return () => unsubscribeFirestore();
+        } else {
+            setUserData(null);
+        }
+    }, [user]);
 
     const login = (email: string, pass: string) => {
         setLoading(true);
