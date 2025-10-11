@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -38,8 +39,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { LectureGroup, UserData } from "@/lib/types";
-import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical, FileQuestion, Users, CheckCircle, XCircle } from "lucide-react";
+import { LectureGroup, UserData, DevelopmentField, RoadmapLink } from "@/lib/types";
+import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical, FileQuestion, Users, CheckCircle, XCircle, Sparkles, Link as LinkIcon, Code, Palette, Linkedin } from "lucide-react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -47,12 +48,13 @@ import { ACADEMIC_YEARS } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
-import { addLectureGroup, deleteLectureGroup, getLectureGroups, updateLectureGroup, seedLectures, getUsers, updateUserApproval } from "@/lib/lecture-service";
+import { addLectureGroup, deleteLectureGroup, getLectureGroups, updateLectureGroup, seedLectures, getUsers, updateUserApproval, getDevelopmentFields, addDevelopmentField, updateDevelopmentField, deleteDevelopmentField, seedDevelopmentRoadmaps } from "@/lib/lecture-service";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 
+// --- Form Schemas ---
 const quizQuestionSchema = z.object({
     id: z.string().default(() => `question_${new Date().getTime()}`),
     question: z.string().min(1, "نص السؤال مطلوب"),
@@ -77,7 +79,32 @@ const lectureGroupSchema = z.object({
     lectures: z.array(lectureSchema).default([])
 });
 
+const roadmapLinkSchema = z.object({
+    id: z.string().default(() => `link_${new Date().getTime()}`),
+    title: z.string().min(1, "عنوان الرابط مطلوب"),
+    url: z.string().url("يجب أن يكون الرابط صالحًا"),
+});
 
+const devFieldSchema = z.object({
+    title: z.string().min(1, "عنوان المجال مطلوب"),
+    description: z.string().min(1, "وصف المجال مطلوب"),
+    icon: z.string().min(1, "الأيقونة مطلوبة"),
+    roadmap: z.array(roadmapLinkSchema).default([]),
+});
+
+
+const ICONS = {
+    programming: "البرمجة",
+    design: "التصميم",
+    linkedin: "لينكدإن"
+};
+const iconMap: { [key: string]: React.ReactNode } = {
+    programming: <Code className="w-5 h-5" />,
+    design: <Palette className="w-5 h-5" />,
+    linkedin: <Linkedin className="w-5 h-5" />
+};
+
+// --- Lecture Management Components ---
 function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup | null, onSave: (data: LectureGroup) => void, closeDialog: () => void }) {
     const { toast } = useToast();
     const form = useForm<z.infer<typeof lectureGroupSchema>>({
@@ -204,11 +231,6 @@ function LectureAccordionItem({ lectureIndex, form, removeLecture }: { lectureIn
         append({ id: `question_${new Date().getTime()}`, question: '', options: ['', '', '', ''], correctAnswer: '' });
     };
 
-    const options = form.watch(`lectures.${lectureIndex}.quiz`)?.flatMap((q:any, qi:number) => {
-        return form.watch(`lectures.${lectureIndex}.quiz.${qi}.options`) || [];
-    }) || [];
-
-
     return (
         <AccordionItem value={lecture.id} className="border-b-0 border rounded-md mb-2 overflow-hidden">
             <div className="flex items-center bg-slate-50">
@@ -290,6 +312,81 @@ function LectureAccordionItem({ lectureIndex, form, removeLecture }: { lectureIn
     );
 }
 
+function LecturesManagement({ lectureGroups, fetchAndSetLectureGroups, onEdit, onSeed }: { 
+    lectureGroups: LectureGroup[], 
+    fetchAndSetLectureGroups: () => void,
+    onEdit: (group: LectureGroup) => void,
+    onSeed: () => void 
+}) {
+    const { toast } = useToast();
+
+    const handleDelete = async (id: string) => {
+        if (!id) return;
+        if (confirm("هل أنت متأكد من رغبتك في حذف هذه المجموعة؟ لا يمكن التراجع عن هذا الإجراء.")) {
+            try {
+              await deleteLectureGroup(id);
+              toast({ title: "تم الحذف", description: "تم حذف مجموعة المحاضرات بنجاح.", variant: "destructive" });
+              fetchAndSetLectureGroups();
+            } catch (error) {
+              toast({ title: "خطأ", description: "لم نتمكن من حذف المجموعة.", variant: "destructive" });
+            }
+        }
+    }
+  
+    return (
+        <>
+            <div className="flex justify-end items-center mb-4 gap-2">
+                {lectureGroups.length === 0 && (
+                    <Button onClick={onSeed} variant="outline">
+                        <BookCopy className="mr-2 h-4 w-4" /> إضافة بيانات محاضرات أولية
+                    </Button>
+                )}
+                <DialogTrigger asChild>
+                    <Button onClick={() => onEdit(null as any)}>
+                        <PlusCircle className="mr-2 h-4 w-4" /> إضافة مجموعة
+                    </Button>
+                </DialogTrigger>
+            </div>
+            <div className="border rounded-lg">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>عنوان المجموعة</TableHead>
+                            <TableHead>الفرقة</TableHead>
+                            <TableHead>عدد المحاضرات</TableHead>
+                            <TableHead>الإجراءات</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {lectureGroups.length > 0 ? (
+                            lectureGroups.map((group) => (
+                            <TableRow key={group.id}>
+                                <TableCell className="font-medium">{group.mainTitle}</TableCell>
+                                <TableCell>{group.academicYear} - {group.semester}</TableCell>
+                                <TableCell>{group.lectures.length}</TableCell>
+                                <TableCell>
+                                    <div className="flex gap-2">
+                                        <Button variant="ghost" size="icon" onClick={() => onEdit(group)}>
+                                            <Edit className="h-4 w-4" />
+                                        </Button>
+                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => group.id && handleDelete(group.id)}>
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                </TableCell>
+                            </TableRow>
+                            ))
+                        ) : (
+                            <TableRow><TableCell colSpan={4} className="text-center h-24">لا توجد مجموعات محاضرات. ابدأ بإضافة واحدة أو بإضافة البيانات الأولية.</TableCell></TableRow>
+                        )}
+                    </TableBody>
+                </Table>
+            </div>
+        </>
+    );
+}
+
+// --- User Management Components ---
 function UsersManagement() {
     const [users, setUsers] = useState<UserData[]>([]);
     const [loading, setLoading] = useState(true);
@@ -369,83 +466,165 @@ function UsersManagement() {
     );
 }
 
-function LecturesManagement({ lectureGroups, fetchAndSetLectureGroups, onEdit, onSeed }: { 
-    lectureGroups: LectureGroup[], 
-    fetchAndSetLectureGroups: () => void,
-    onEdit: (group: LectureGroup) => void,
+// --- Development Roadmap Components ---
+
+function DevFieldForm({ field, onSave, closeDialog }: { field?: DevelopmentField | null, onSave: (data: DevelopmentField) => void, closeDialog: () => void }) {
+    const { toast } = useToast();
+    const form = useForm<z.infer<typeof devFieldSchema>>({
+        resolver: zodResolver(devFieldSchema),
+        defaultValues: field || { title: "", description: "", icon: "programming", roadmap: [] },
+    });
+
+    const { fields, append, remove, move } = useFieldArray({
+        control: form.control,
+        name: "roadmap"
+    });
+
+    async function onSubmit(values: z.infer<typeof devFieldSchema>) {
+        try {
+            const fieldData = values;
+            if (field?.id) {
+                await updateDevelopmentField({ ...fieldData, id: field.id });
+                toast({ title: "تم تحديث المجال بنجاح!" });
+            } else {
+                await addDevelopmentField(fieldData);
+                toast({ title: "تم إضافة المجال بنجاح!" });
+            }
+            onSave({ ...fieldData, id: field?.id || '' });
+            closeDialog();
+        } catch (error) {
+            console.error("Error saving dev field", error);
+            toast({ title: "حدث خطأ", description: "لم نتمكن من حفظ المجال.", variant: "destructive" });
+        }
+    }
+
+    const handleAddLink = () => {
+        append({ id: `link_${new Date().getTime()}`, title: '', url: '' });
+    };
+    
+    return (
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <DialogHeader>
+                    <DialogTitle>{field ? 'تعديل مجال تطوير' : 'إضافة مجال تطوير'}</DialogTitle>
+                    <DialogDescription>أدر مجالات ومسارات التطوير الذاتي التي تظهر للطلاب.</DialogDescription>
+                </DialogHeader>
+                <div className="max-h-[70vh] overflow-y-auto p-4 space-y-4">
+                    <FormField control={form.control} name="title" render={({ field }) => (
+                        <FormItem><FormLabel>عنوان المجال</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="description" render={({ field }) => (
+                        <FormItem><FormLabel>الوصف</FormLabel><FormControl><Textarea {...field} rows={3} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="icon" render={({ field: selectField }) => (
+                        <FormItem>
+                            <FormLabel>الأيقونة</FormLabel>
+                            <Select onValueChange={selectField.onChange} defaultValue={selectField.value}>
+                                <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                <SelectContent>
+                                    {Object.entries(ICONS).map(([key, value]) => (
+                                        <SelectItem key={key} value={key}>
+                                            <div className="flex items-center gap-2">{iconMap[key]} {value}</div>
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+
+                    <Separator />
+                    
+                    <h3 className="text-lg font-medium">روابط المسار التعليمي (Roadmap)</h3>
+                    <div className="space-y-3">
+                        {fields.map((item, index) => (
+                            <Card key={item.id} className="p-3 bg-slate-50/50 flex items-center gap-2">
+                                <GripVertical className="h-5 w-5 text-muted-foreground cursor-grab" />
+                                <div className="flex-grow space-y-2">
+                                    <FormField control={form.control} name={`roadmap.${index}.title`} render={({ field }) => (
+                                        <FormItem><FormControl><Input {...field} placeholder="عنوان الرابط" /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name={`roadmap.${index}.url`} render={({ field }) => (
+                                        <FormItem><FormControl><Input {...field} placeholder="https://example.com" /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                </div>
+                                <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 shrink-0" onClick={() => remove(index)}>
+                                    <Trash2 className="h-4 w-4" />
+                                </Button>
+                            </Card>
+                        ))}
+                         <Button type="button" variant="outline" size="sm" onClick={handleAddLink}>
+                            <PlusCircle className="mr-2 h-4 w-4" /> إضافة رابط
+                        </Button>
+                    </div>
+                </div>
+                 <DialogFooter>
+                    <DialogClose asChild><Button type="button" variant="secondary">إلغاء</Button></DialogClose>
+                    <Button type="submit">حفظ</Button>
+                </DialogFooter>
+            </form>
+        </Form>
+    );
+}
+
+function DevelopmentManagement({ devFields, fetchAndSetDevFields, onEdit, onSeed }: { 
+    devFields: DevelopmentField[], 
+    fetchAndSetDevFields: () => void,
+    onEdit: (field: DevelopmentField) => void,
     onSeed: () => void 
 }) {
-    const [loadingData, setLoadingData] = useState(true);
     const { toast } = useToast();
-
-    useEffect(() => {
-        if(lectureGroups) {
-            setLoadingData(false);
-        }
-    }, [lectureGroups]);
 
     const handleDelete = async (id: string) => {
         if (!id) return;
-        if (confirm("هل أنت متأكد من رغبتك في حذف هذه المجموعة؟ لا يمكن التراجع عن هذا الإجراء.")) {
+        if (confirm("هل أنت متأكد من رغبتك في حذف هذا المجال؟ لا يمكن التراجع عن هذا الإجراء.")) {
             try {
-              await deleteLectureGroup(id);
-              toast({ title: "تم الحذف", description: "تم حذف مجموعة المحاضرات بنجاح.", variant: "destructive" });
-              fetchAndSetLectureGroups();
+              await deleteDevelopmentField(id);
+              toast({ title: "تم الحذف", description: "تم حذف مجال التطوير بنجاح.", variant: "destructive" });
+              fetchAndSetDevFields();
             } catch (error) {
-              toast({ title: "خطأ", description: "لم نتمكن من حذف المجموعة.", variant: "destructive" });
+              toast({ title: "خطأ", description: "لم نتمكن من حذف المجال.", variant: "destructive" });
             }
         }
     }
-  
+
     return (
         <>
-            <div className="flex justify-end items-center mb-4">
-                <div className="flex gap-2">
-                    {lectureGroups.length === 0 && (
-                        <Button onClick={onSeed} variant="outline">
-                            <BookCopy className="mr-2 h-4 w-4" /> إضافة البيانات الأولية
-                        </Button>
-                    )}
-                    <DialogTrigger asChild>
-                        <Button onClick={() => onEdit(null as any)}>
-                            <PlusCircle className="mr-2 h-4 w-4" /> إضافة مجموعة
-                        </Button>
-                    </DialogTrigger>
-                </div>
+            <div className="flex justify-end items-center mb-4 gap-2">
+                {devFields.length === 0 && (
+                     <Button onClick={onSeed} variant="outline">
+                        <Sparkles className="mr-2 h-4 w-4" /> إضافة بيانات تطوير أولية
+                    </Button>
+                )}
+                <DialogTrigger asChild>
+                    <Button onClick={() => onEdit(null as any)}>
+                        <PlusCircle className="mr-2 h-4 w-4" /> إضافة مجال
+                    </Button>
+                </DialogTrigger>
             </div>
-            <div className="border rounded-lg">
+             <div className="border rounded-lg">
                 <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>عنوان المجموعة</TableHead>
-                            <TableHead>الفرقة</TableHead>
-                            <TableHead>عدد المحاضرات</TableHead>
-                            <TableHead>الإجراءات</TableHead>
-                        </TableRow>
-                    </TableHeader>
+                    <TableHeader><TableRow>
+                        <TableHead>عنوان المجال</TableHead>
+                        <TableHead>الوصف</TableHead>
+                        <TableHead>عدد الروابط</TableHead>
+                        <TableHead>الإجراءات</TableHead>
+                    </TableRow></TableHeader>
                     <TableBody>
-                        {loadingData ? (
-                            <TableRow><TableCell colSpan={4} className="text-center"><Loader2 className="h-6 w-6 animate-spin mx-auto" /></TableCell></TableRow>
-                        ) : lectureGroups.length > 0 ? (
-                            lectureGroups.map((group) => (
-                            <TableRow key={group.id}>
-                                <TableCell className="font-medium">{group.mainTitle}</TableCell>
-                                <TableCell>{group.academicYear} - {group.semester}</TableCell>
-                                <TableCell>{group.lectures.length}</TableCell>
-                                <TableCell>
-                                    <div className="flex gap-2">
-                                        <Button variant="ghost" size="icon" onClick={() => onEdit(group)}>
-                                            <Edit className="h-4 w-4" />
-                                        </Button>
-                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => group.id && handleDelete(group.id)}>
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                </TableCell>
-                            </TableRow>
+                        {devFields.length > 0 ? (
+                            devFields.map((field) => (
+                                <TableRow key={field.id}>
+                                    <TableCell className="font-medium flex items-center gap-2">{iconMap[field.icon] || null} {field.title}</TableCell>
+                                    <TableCell className="text-muted-foreground truncate max-w-sm">{field.description}</TableCell>
+                                    <TableCell>{field.roadmap.length}</TableCell>
+                                    <TableCell><div className="flex gap-2">
+                                        <Button variant="ghost" size="icon" onClick={() => onEdit(field)}><Edit className="h-4 w-4" /></Button>
+                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => handleDelete(field.id)}><Trash2 className="h-4 w-4" /></Button>
+                                    </div></TableCell>
+                                </TableRow>
                             ))
                         ) : (
-                            <TableRow><TableCell colSpan={4} className="text-center h-24">لا توجد مجموعات محاضرات. ابدأ بإضافة واحدة أو بإضافة البيانات الأولية.</TableCell></TableRow>
+                            <TableRow><TableCell colSpan={4} className="text-center h-24">لا توجد مجالات تطوير. ابدأ بإضافة واحد أو بالبيانات الأولية.</TableCell></TableRow>
                         )}
                     </TableBody>
                 </Table>
@@ -454,20 +633,30 @@ function LecturesManagement({ lectureGroups, fetchAndSetLectureGroups, onEdit, o
     );
 }
 
+// --- Main Admin Page ---
 export default function AdminPage() {
   const [lectureGroups, setLectureGroups] = useState<LectureGroup[]>([]);
+  const [devFields, setDevFields] = useState<DevelopmentField[]>([]);
   const [loadingData, setLoadingData] = useState(true);
+  
   const [selectedGroup, setSelectedGroup] = useState<LectureGroup | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedDevField, setSelectedDevField] = useState<DevelopmentField | null>(null);
+  
+  const [isLectureDialogOpen, setIsLectureDialogOpen] = useState(false);
+  const [isDevDialogOpen, setIsDevDialogOpen] = useState(false);
+  
   const { toast } = useToast();
   const { user, userData, loading: authLoading } = useAuth();
   const router = useRouter();
 
   const fetchAndSetLectureGroups = async () => {
-    setLoadingData(true);
     const groups = await getLectureGroups();
     setLectureGroups(groups);
-    setLoadingData(false);
+  }
+  
+  const fetchAndSetDevFields = async () => {
+    const fields = await getDevelopmentFields();
+    setDevFields(fields);
   }
 
   useEffect(() => {
@@ -475,12 +664,12 @@ export default function AdminPage() {
       toast({title: "غير مصرح لك بالدخول", variant: "destructive"});
       router.push('/');
     } else if (user && userData?.isAdmin) {
-        fetchAndSetLectureGroups();
+        setLoadingData(true);
+        Promise.all([fetchAndSetLectureGroups(), fetchAndSetDevFields()]).finally(() => setLoadingData(false));
     }
   }, [user, userData, authLoading, router, toast]);
 
-
-  if (authLoading || !user || !userData?.isAdmin) {
+  if (authLoading || !user || !userData?.isAdmin || loadingData) {
     return (
       <div className="flex justify-center items-center h-screen">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -488,22 +677,40 @@ export default function AdminPage() {
     );
   }
   
-  const handleSave = () => {
+  const handleLectureSave = () => {
     fetchAndSetLectureGroups();
   };
+  const handleDevSave = () => {
+    fetchAndSetDevFields();
+  };
 
-  const handleEdit = (group: LectureGroup) => {
+  const handleEditLecture = (group: LectureGroup | null) => {
     setSelectedGroup(group);
-    setIsDialogOpen(true);
+    setIsLectureDialogOpen(true);
+  }
+   const handleEditDevField = (field: DevelopmentField | null) => {
+    setSelectedDevField(field);
+    setIsDevDialogOpen(true);
   }
 
-  const handleSeed = async () => {
+  const handleSeedLectures = async () => {
     try {
         await seedLectures();
         toast({ title: "نجاح", description: "تمت إضافة البيانات الأولية للمحاضرات." });
         fetchAndSetLectureGroups();
     } catch (error) {
-        console.error("Seeding error:", error);
+        console.error("Seeding lectures error:", error);
+        toast({ title: "خطأ", description: "حدث خطأ أثناء إضافة البيانات الأولية.", variant: "destructive" });
+    }
+  }
+
+   const handleSeedDev = async () => {
+    try {
+        await seedDevelopmentRoadmaps();
+        toast({ title: "نجاح", description: "تمت إضافة البيانات الأولية للتطوير." });
+        fetchAndSetDevFields();
+    } catch (error) {
+        console.error("Seeding dev error:", error);
         toast({ title: "خطأ", description: "حدث خطأ أثناء إضافة البيانات الأولية.", variant: "destructive" });
     }
   }
@@ -513,32 +720,49 @@ export default function AdminPage() {
       <div className="flex justify-between items-center mb-8">
         <div>
             <h1 className="text-3xl font-bold">لوحة الإدارة</h1>
-            <p className="text-muted-foreground">إدارة المحتوى التعليمي والمستخدمين.</p>
+            <p className="text-muted-foreground">إدارة المحتوى التعليمي، المستخدمين، ومسارات التطوير.</p>
         </div>
       </div>
       
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <Tabs defaultValue="lectures" className="w-full">
-            <TabsList>
-                <TabsTrigger value="lectures">إدارة المحاضرات</TabsTrigger>
-                <TabsTrigger value="users">إدارة المستخدمين</TabsTrigger>
-            </TabsList>
-            <TabsContent value="lectures" className="mt-6">
-                <LecturesManagement 
-                    lectureGroups={lectureGroups} 
-                    fetchAndSetLectureGroups={fetchAndSetLectureGroups} 
-                    onEdit={handleEdit}
-                    onSeed={handleSeed}
+      <Tabs defaultValue="lectures" className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="lectures"><BookCopy className="ml-2 h-4 w-4" />إدارة المحاضرات</TabsTrigger>
+              <TabsTrigger value="users"><Users className="ml-2 h-4 w-4" />إدارة المستخدمين</TabsTrigger>
+              <TabsTrigger value="development"><Sparkles className="ml-2 h-4 w-4" />إدارة التطوير</TabsTrigger>
+          </TabsList>
+          
+          <Dialog open={isLectureDialogOpen} onOpenChange={setIsLectureDialogOpen}>
+              <TabsContent value="lectures" className="mt-6">
+                  <LecturesManagement 
+                      lectureGroups={lectureGroups} 
+                      fetchAndSetLectureGroups={fetchAndSetLectureGroups} 
+                      onEdit={handleEditLecture}
+                      onSeed={handleSeedLectures}
+                  />
+              </TabsContent>
+              <DialogContent className="sm:max-w-3xl">
+                  <LectureGroupForm group={selectedGroup} onSave={handleLectureSave} closeDialog={() => setIsLectureDialogOpen(false)} />
+              </DialogContent>
+          </Dialog>
+
+          <TabsContent value="users" className="mt-6">
+              <UsersManagement />
+          </TabsContent>
+
+          <Dialog open={isDevDialogOpen} onOpenChange={setIsDevDialogOpen}>
+            <TabsContent value="development" className="mt-6">
+                <DevelopmentManagement 
+                    devFields={devFields}
+                    fetchAndSetDevFields={fetchAndSetDevFields}
+                    onEdit={handleEditDevField}
+                    onSeed={handleSeedDev}
                 />
             </TabsContent>
-            <TabsContent value="users" className="mt-6">
-                <UsersManagement />
-            </TabsContent>
-        </Tabs>
-        <DialogContent className="sm:max-w-3xl">
-            <LectureGroupForm group={selectedGroup} onSave={handleSave} closeDialog={() => setIsDialogOpen(false)} />
-        </DialogContent>
-      </Dialog>
+            <DialogContent className="sm:max-w-2xl">
+                <DevFieldForm field={selectedDevField} onSave={handleDevSave} closeDialog={() => setIsDevDialogOpen(false)} />
+            </DialogContent>
+          </Dialog>
+      </Tabs>
     </div>
   );
 }

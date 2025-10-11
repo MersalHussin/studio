@@ -1,11 +1,12 @@
 
 "use client";
 
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { DEVELOPMENT_ROADMAPS } from "@/lib/data";
+import { getDevelopmentFields } from "@/lib/lecture-service";
 import { DevelopmentField } from "@/lib/types";
-import { ArrowLeft, BookMarked, Code, Linkedin, Palette, Link as LinkIcon } from "lucide-react";
+import { ArrowLeft, BookMarked, Code, Linkedin, Palette, Link as LinkIcon, Loader2 } from "lucide-react";
 import Link from "next/link";
 
 const iconMap: { [key: string]: React.ReactNode } = {
@@ -31,7 +32,7 @@ function RoadmapSection({ field }: { field: DevelopmentField }) {
                 <div className="flex flex-col gap-3">
                     {field.roadmap.map((item, index) => (
                         <Link
-                            key={index}
+                            key={item.id}
                             href={item.url}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -51,6 +52,19 @@ function RoadmapSection({ field }: { field: DevelopmentField }) {
 }
 
 export default function DevelopmentPage() {
+    const [devFields, setDevFields] = useState<DevelopmentField[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchDevFields = async () => {
+            setLoading(true);
+            const fields = await getDevelopmentFields();
+            setDevFields(fields);
+            setLoading(false);
+        }
+        fetchDevFields();
+    }, []);
+
     return (
         <div className="container mx-auto px-4 py-12">
             <div className="text-center mb-12">
@@ -61,11 +75,21 @@ export default function DevelopmentPage() {
             </div>
 
             <div className="max-w-3xl mx-auto">
-                <Accordion type="single" collapsible className="w-full space-y-4">
-                    {DEVELOPMENT_ROADMAPS.map((field) => (
-                        <RoadmapSection key={field.id} field={field} />
-                    ))}
-                </Accordion>
+                {loading ? (
+                    <div className="flex justify-center items-center h-48">
+                        <Loader2 className="w-8 h-8 animate-spin" />
+                    </div>
+                ) : devFields.length > 0 ? (
+                    <Accordion type="single" collapsible className="w-full space-y-4">
+                        {devFields.map((field) => (
+                            <RoadmapSection key={field.id} field={field} />
+                        ))}
+                    </Accordion>
+                ) : (
+                    <p className="text-center text-muted-foreground">
+                        لا توجد مسارات تطوير متاحة حاليًا.
+                    </p>
+                )}
             </div>
         </div>
     );

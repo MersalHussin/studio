@@ -53,6 +53,7 @@ export type LectureGroup = {
 
 // Types for Development Page
 export type RoadmapLink = {
+  id: string;
   title: string;
   url: string;
 };
