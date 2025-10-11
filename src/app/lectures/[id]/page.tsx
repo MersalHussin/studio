@@ -1,4 +1,5 @@
 
+
 'use client'
 
 import { getLectureById } from "@/lib/lecture-service";
