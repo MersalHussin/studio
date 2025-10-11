@@ -788,8 +788,8 @@ export default function AdminPage() {
 
   const fetchAndSetAssignments = async () => {
     if (userData?.isAdmin) {
-        const assignments = await getAssignments();
-        setAssignments(assignments);
+      const assignmentsData = await getAssignments();
+      setAssignments(assignmentsData);
     }
   }
 
@@ -798,18 +798,23 @@ export default function AdminPage() {
       return;
     }
 
-    if (!user || !userData?.isAdmin) {
+    if (!user || !userData) {
       toast({ title: "غير مصرح لك بالدخول", variant: "destructive" });
       router.push('/');
       return;
     }
 
-    setLoadingData(true);
-    Promise.all([
-      fetchAndSetLectureGroups(),
-      fetchAndSetDevFields(),
-      fetchAndSetAssignments()
-    ]).finally(() => setLoadingData(false));
+    if(userData.isAdmin) {
+      setLoadingData(true);
+      Promise.all([
+        fetchAndSetLectureGroups(),
+        fetchAndSetDevFields(),
+        fetchAndSetAssignments(),
+      ]).finally(() => setLoadingData(false));
+    } else {
+        toast({ title: "غير مصرح لك بالدخول", variant: "destructive" });
+        router.push('/');
+    }
 
   }, [user, userData, authLoading, router, toast]);
 
@@ -931,7 +936,3 @@ export default function AdminPage() {
     </div>
   );
 }
-
-    
-
-    
