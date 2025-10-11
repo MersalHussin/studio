@@ -2,6 +2,8 @@ import { db } from './firebase';
 import { collection, getDocs, doc, getDoc, addDoc, updateDoc, deleteDoc, writeBatch, query, where } from 'firebase/firestore';
 import type { Lecture, LectureGroup, UserData, DevelopmentField } from './types';
 import { LECTURES as seedData, DEVELOPMENT_ROADMAPS as seedDevData } from './data';
+import { errorEmitter } from './error-emitter';
+import { FirestorePermissionError } from './errors';
 
 const LECTURE_GROUPS_COLLECTION = 'lectureGroups';
 const USERS_COLLECTION = 'users';
@@ -80,24 +82,48 @@ export async function getLecturesByGroupId(groupId: string): Promise<Lecture[]> 
 }
 
 // Add a new lecture group
-export async function addLectureGroup(group: Omit<LectureGroup, 'id'>): Promise<string> {
-    const docRef = await addDoc(collection(db, LECTURE_GROUPS_COLLECTION), group);
-    return docRef.id;
+export async function addLectureGroup(group: Omit<LectureGroup, 'id'>) {
+    const groupRef = collection(db, LECTURE_GROUPS_COLLECTION);
+    return addDoc(groupRef, group).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: groupRef.path,
+            operation: 'create',
+            requestResourceData: group,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw serverError; // Re-throw original error
+    });
 }
 
 // Update an existing lecture group
-export async function updateLectureGroup(group: LectureGroup): Promise<void> {
+export async function updateLectureGroup(group: LectureGroup) {
     if (!group.id) throw new Error("Group ID is required for update.");
     const docRef = doc(db, LECTURE_GROUPS_COLLECTION, group.id);
     const { id, ...groupData } = group;
-    await updateDoc(docRef, groupData);
+    return updateDoc(docRef, groupData).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'update',
+            requestResourceData: groupData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw serverError;
+    });
 }
 
 // Delete a lecture group
-export async function deleteLectureGroup(groupId: string): Promise<void> {
+export async function deleteLectureGroup(groupId: string) {
     const docRef = doc(db, LECTURE_GROUPS_COLLECTION, groupId);
-    await deleteDoc(docRef);
+    return deleteDoc(docRef).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw serverError;
+    });
 }
+
 
 // Get all users (for admin panel)
 export async function getUsers(): Promise<UserData[]> {
@@ -111,9 +137,18 @@ export async function getUsers(): Promise<UserData[]> {
 }
 
 // Update user approval status
-export async function updateUserApproval(userId: string, isApproved: boolean): Promise<void> {
+export async function updateUserApproval(userId: string, isApproved: boolean) {
     const userDocRef = doc(db, USERS_COLLECTION, userId);
-    await updateDoc(userDocRef, { isApproved });
+    const updateData = { isApproved };
+    return updateDoc(userDocRef, updateData).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: userDocRef.path,
+            operation: 'update',
+            requestResourceData: updateData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw serverError;
+    });
 }
 
 
@@ -121,31 +156,63 @@ export async function updateUserApproval(userId: string, isApproved: boolean): P
 
 // Get all development fields
 export async function getDevelopmentFields(): Promise<DevelopmentField[]> {
-    const q = query(collection(db, DEV_FIELDS_COLLECTION));
-    const querySnapshot = await getDocs(q);
-    const fields: DevelopmentField[] = [];
-    querySnapshot.forEach((doc) => {
-        fields.push({ id: doc.id, ...doc.data() } as DevelopmentField);
-    });
-    return fields;
+    const fieldsRef = collection(db, DEV_FIELDS_COLLECTION);
+    try {
+        const querySnapshot = await getDocs(fieldsRef);
+        const fields: DevelopmentField[] = [];
+        querySnapshot.forEach((doc) => {
+            fields.push({ id: doc.id, ...doc.data() } as DevelopmentField);
+        });
+        return fields;
+    } catch (serverError) {
+         const permissionError = new FirestorePermissionError({
+            path: fieldsRef.path,
+            operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw serverError;
+    }
 }
 
 // Add a new development field
-export async function addDevelopmentField(field: Omit<DevelopmentField, 'id'>): Promise<string> {
-    const docRef = await addDoc(collection(db, DEV_FIELDS_COLLECTION), field);
-    return docRef.id;
+export async function addDevelopmentField(field: Omit<DevelopmentField, 'id'>) {
+    const fieldRef = collection(db, DEV_FIELDS_COLLECTION);
+    return addDoc(fieldRef, field).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: fieldRef.path,
+            operation: 'create',
+            requestResourceData: field,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw serverError;
+    });
 }
 
 // Update an existing development field
-export async function updateDevelopmentField(field: DevelopmentField): Promise<void> {
+export async function updateDevelopmentField(field: DevelopmentField) {
     if (!field.id) throw new Error("Field ID is required for update.");
     const docRef = doc(db, DEV_FIELDS_COLLECTION, field.id);
     const { id, ...fieldData } = field;
-    await updateDoc(docRef, fieldData);
+    return updateDoc(docRef, fieldData).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'update',
+            requestResourceData: fieldData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw serverError;
+    });
 }
 
 // Delete a development field
-export async function deleteDevelopmentField(fieldId: string): Promise<void> {
+export async function deleteDevelopmentField(fieldId: string) {
     const docRef = doc(db, DEV_FIELDS_COLLECTION, fieldId);
-    await deleteDoc(docRef);
+    return deleteDoc(docRef).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw serverError;
+    });
 }

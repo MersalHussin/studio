@@ -4,6 +4,8 @@ import { User as FirebaseUser, onAuthStateChanged, createUserWithEmailAndPasswor
 import { auth, db } from '@/lib/firebase';
 import { doc, setDoc, getDoc, onSnapshot } from 'firebase/firestore';
 import type { UserData } from '@/lib/types';
+import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
+
 
 interface UserContextType {
     user: FirebaseUser | null;
@@ -40,6 +42,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                             if (doc.exists()) {
                                 setUserData(doc.data() as UserData);
                             }
+                        }, (error) => {
+                            // This is where permission errors for snapshot listeners are caught.
+                            // We are not implementing the contextual error handler here yet,
+                            // as the primary errors are expected from write operations in the admin panel.
+                            console.error("Snapshot listener error:", error);
                         });
                         // Return cleanup function for Firestore listener
                         return () => unsubscribeFirestore();
@@ -92,6 +99,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     return (
         <AuthContext.Provider value={{ user, userData, loading, login, register, logout }}>
+            <FirebaseErrorListener />
             {children}
         </AuthContext.Provider>
     );
