@@ -1,7 +1,7 @@
 
 import { db } from './firebase';
-import { collection, getDocs, doc, getDoc, addDoc, updateDoc, deleteDoc, writeBatch, query, where } from 'firebase/firestore';
-import type { Lecture, LectureGroup, UserData, DevelopmentField } from './types';
+import { collection, getDocs, doc, getDoc, addDoc, updateDoc, deleteDoc, writeBatch, query, where, serverTimestamp, orderBy } from 'firebase/firestore';
+import type { Lecture, LectureGroup, UserData, DevelopmentField, Assignment } from './types';
 import { LECTURES as seedData, DEVELOPMENT_ROADMAPS as seedDevData } from './data';
 import { errorEmitter } from './error-emitter';
 import { FirestorePermissionError } from './errors';
@@ -9,6 +9,7 @@ import { FirestorePermissionError } from './errors';
 const LECTURE_GROUPS_COLLECTION = 'lectureGroups';
 const USERS_COLLECTION = 'users';
 const DEV_FIELDS_COLLECTION = 'developmentFields';
+const ASSIGNMENTS_COLLECTION = 'assignments';
 
 
 // Seed initial data for lectures
@@ -208,6 +209,73 @@ export async function updateDevelopmentField(field: DevelopmentField) {
 // Delete a development field
 export async function deleteDevelopmentField(fieldId: string) {
     const docRef = doc(db, DEV_FIELDS_COLLECTION, fieldId);
+    return deleteDoc(docRef).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw serverError;
+    });
+}
+
+// --- Assignments Service ---
+
+// Get all assignments
+export async function getAssignments(): Promise<Assignment[]> {
+    const assignmentsRef = collection(db, ASSIGNMENTS_COLLECTION);
+    const q = query(assignmentsRef, orderBy("createdAt", "desc"));
+    try {
+        const querySnapshot = await getDocs(q);
+        const assignments: Assignment[] = [];
+        querySnapshot.forEach((doc) => {
+            assignments.push({ id: doc.id, ...doc.data() } as Assignment);
+        });
+        return assignments;
+    } catch (serverError) {
+        const permissionError = new FirestorePermissionError({
+            path: assignmentsRef.path,
+            operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw serverError;
+    }
+}
+
+// Add a new assignment
+export async function addAssignment(assignment: Omit<Assignment, 'id' | 'createdAt'>) {
+    const assignmentRef = collection(db, ASSIGNMENTS_COLLECTION);
+    const data = { ...assignment, createdAt: serverTimestamp() };
+    return addDoc(assignmentRef, data).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: assignmentRef.path,
+            operation: 'create',
+            requestResourceData: data,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw serverError;
+    });
+}
+
+// Update an existing assignment
+export async function updateAssignment(assignment: Assignment) {
+    if (!assignment.id) throw new Error("Assignment ID is required for update.");
+    const docRef = doc(db, ASSIGNMENTS_COLLECTION, assignment.id);
+    const { id, ...assignmentData } = assignment;
+    return updateDoc(docRef, assignmentData).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'update',
+            requestResourceData: assignmentData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw serverError;
+    });
+}
+
+// Delete an assignment
+export async function deleteAssignment(assignmentId: string) {
+    const docRef = doc(db, ASSIGNMENTS_COLLECTION, assignmentId);
     return deleteDoc(docRef).catch(serverError => {
         const permissionError = new FirestorePermissionError({
             path: docRef.path,

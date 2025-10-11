@@ -63,3 +63,15 @@ export type DevelopmentField = {
   icon: string;
   roadmap: RoadmapLink[];
 };
+
+// Types for Assignments
+export type AssignmentType = 'مكتوب' | 'فيديو' | 'نشاط';
+
+export type Assignment = {
+    id: string;
+    title: string;
+    description: string;
+    academicYear: AcademicYear;
+    assignmentType: AssignmentType;
+    createdAt: any; // Firestore Timestamp
+};

@@ -39,8 +39,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { LectureGroup, UserData, DevelopmentField, RoadmapLink } from "@/lib/types";
-import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical, FileQuestion, Users, CheckCircle, XCircle, Sparkles, Link as LinkIcon } from "lucide-react";
+import { LectureGroup, UserData, DevelopmentField, RoadmapLink, Assignment, AssignmentType } from "@/lib/types";
+import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical, FileQuestion, Users, CheckCircle, XCircle, Sparkles, PencilRuler } from "lucide-react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -48,12 +48,13 @@ import { ACADEMIC_YEARS } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
-import { addLectureGroup, deleteLectureGroup, getLectureGroups, updateLectureGroup, seedLectures, getUsers, updateUserApproval, getDevelopmentFields, addDevelopmentField, updateDevelopmentField, deleteDevelopmentField, seedDevelopmentRoadmaps } from "@/lib/lecture-service";
+import { addLectureGroup, deleteLectureGroup, getLectureGroups, updateLectureGroup, seedLectures, getUsers, updateUserApproval, getDevelopmentFields, addDevelopmentField, updateDevelopmentField, deleteDevelopmentField, seedDevelopmentRoadmaps, getAssignments, addAssignment, updateAssignment, deleteAssignment } from "@/lib/lecture-service";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { DynamicIcon } from "@/components/shared/DynamicIcon";
+import { format } from "date-fns";
 
 // --- Form Schemas ---
 const quizQuestionSchema = z.object({
@@ -90,6 +91,14 @@ const devFieldSchema = z.object({
     icon: z.string().min(1, "الأيقونة مطلوبة (اسم أيقونة من Lucide)"),
     roadmap: z.array(roadmapLinkSchema).default([]),
 });
+
+const assignmentSchema = z.object({
+    title: z.string().min(1, "عنوان التكليف مطلوب"),
+    description: z.string().min(1, "وصف التكليف مطلوب"),
+    academicYear: z.string().min(1, "الفرقة الدراسية مطلوبة"),
+    assignmentType: z.enum(['مكتوب', 'فيديو', 'نشاط'], { required_error: "نوع التكليف مطلوب"}),
+});
+
 
 // --- Lecture Management Components ---
 function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup | null, onSave: (data: LectureGroup) => void, closeDialog: () => void }) {
@@ -615,17 +624,153 @@ function DevelopmentManagement({ devFields, fetchAndSetDevFields, onEdit, onSeed
     );
 }
 
+// --- Assignments Management Components ---
+function AssignmentForm({ assignment, onSave, closeDialog }: { assignment?: Assignment | null, onSave: (data: Assignment) => void, closeDialog: () => void }) {
+    const { toast } = useToast();
+    const form = useForm<z.infer<typeof assignmentSchema>>({
+        resolver: zodResolver(assignmentSchema),
+        defaultValues: assignment || { title: "", description: "", academicYear: "الأولى", assignmentType: "مكتوب" },
+    });
+
+    async function onSubmit(values: z.infer<typeof assignmentSchema>) {
+        try {
+            if (assignment?.id) {
+                await updateAssignment({ ...values, id: assignment.id, createdAt: assignment.createdAt });
+                toast({ title: "تم تحديث التكليف بنجاح!" });
+            } else {
+                await addAssignment(values);
+                toast({ title: "تم إضافة التكليف بنجاح!" });
+            }
+            onSave({ ...values, id: assignment?.id || '', createdAt: assignment?.createdAt || new Date() });
+            closeDialog();
+        } catch (error) {
+            console.error("Error saving assignment", error);
+            toast({ title: "حدث خطأ", description: "لم نتمكن من حفظ التكليف.", variant: "destructive" });
+        }
+    }
+
+    return (
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <DialogHeader>
+                    <DialogTitle>{assignment ? 'تعديل تكليف' : 'إضافة تكليف جديد'}</DialogTitle>
+                    <DialogDescription>أدر التكليفات الدراسية لجميع الفرق.</DialogDescription>
+                </DialogHeader>
+                <div className="max-h-[70vh] overflow-y-auto p-4 space-y-4">
+                    <FormField control={form.control} name="title" render={({ field }) => (
+                        <FormItem><FormLabel>عنوان التكليف</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                     <FormField control={form.control} name="description" render={({ field }) => (
+                        <FormItem><FormLabel>وصف / نص التكليف</FormLabel><FormControl><Textarea {...field} rows={6} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                     <div className="grid grid-cols-2 gap-4">
+                        <FormField control={form.control} name="academicYear" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>الفرقة الدراسية</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                <SelectContent>{ACADEMIC_YEARS.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent></Select>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="assignmentType" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>نوع التكليف</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                <SelectContent>
+                                    <SelectItem value="مكتوب">مكتوب</SelectItem>
+                                    <SelectItem value="فيديو">فيديو</SelectItem>
+                                    <SelectItem value="نشاط">نشاط</SelectItem>
+                                </SelectContent></Select>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                    </div>
+                </div>
+                 <DialogFooter>
+                    <DialogClose asChild><Button type="button" variant="secondary">إلغاء</Button></DialogClose>
+                    <Button type="submit">حفظ</Button>
+                </DialogFooter>
+            </form>
+        </Form>
+    );
+}
+
+function AssignmentsManagement({ assignments, fetchAndSetAssignments, onEdit }: { 
+    assignments: Assignment[], 
+    fetchAndSetAssignments: () => void,
+    onEdit: (assignment: Assignment | null) => void,
+}) {
+    const { toast } = useToast();
+
+    const handleDelete = async (id: string) => {
+        if (!id) return;
+        if (confirm("هل أنت متأكد من رغبتك في حذف هذا التكليف؟")) {
+            try {
+              await deleteAssignment(id);
+              toast({ title: "تم الحذف", description: "تم حذف التكليف بنجاح.", variant: "destructive" });
+              fetchAndSetAssignments();
+            } catch (error) {
+              toast({ title: "خطأ", description: "لم نتمكن من حذف التكليف.", variant: "destructive" });
+            }
+        }
+    }
+
+    return (
+        <>
+            <div className="flex justify-end items-center mb-4 gap-2">
+                <DialogTrigger asChild>
+                    <Button onClick={() => onEdit(null)}>
+                        <PlusCircle className="mr-2 h-4 w-4" /> إضافة تكليف
+                    </Button>
+                </DialogTrigger>
+            </div>
+             <div className="border rounded-lg">
+                <Table>
+                    <TableHeader><TableRow>
+                        <TableHead>العنوان</TableHead>
+                        <TableHead>الفرقة</TableHead>
+                        <TableHead>النوع</TableHead>
+                        <TableHead>تاريخ النشر</TableHead>
+                        <TableHead>الإجراءات</TableHead>
+                    </TableRow></TableHeader>
+                    <TableBody>
+                        {assignments.length > 0 ? (
+                            assignments.map((assignment) => (
+                                <TableRow key={assignment.id}>
+                                    <TableCell className="font-medium">{assignment.title}</TableCell>
+                                    <TableCell>{assignment.academicYear}</TableCell>
+                                    <TableCell>{assignment.assignmentType}</TableCell>
+                                    <TableCell>{assignment.createdAt ? format(assignment.createdAt.toDate(), 'yyyy/MM/dd') : 'غير محدد'}</TableCell>
+                                    <TableCell><div className="flex gap-2">
+                                        <Button variant="ghost" size="icon" onClick={() => onEdit(assignment)}><Edit className="h-4 w-4" /></Button>
+                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => assignment.id && handleDelete(assignment.id)}><Trash2 className="h-4 w-4" /></Button>
+                                    </div></TableCell>
+                                </TableRow>
+                            ))
+                        ) : (
+                            <TableRow><TableCell colSpan={5} className="text-center h-24">لا توجد تكليفات حاليًا. ابدأ بإضافة تكليف جديد.</TableCell></TableRow>
+                        )}
+                    </TableBody>
+                </Table>
+            </div>
+        </>
+    );
+}
+
 // --- Main Admin Page ---
 export default function AdminPage() {
   const [lectureGroups, setLectureGroups] = useState<LectureGroup[]>([]);
   const [devFields, setDevFields] = useState<DevelopmentField[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   
   const [selectedGroup, setSelectedGroup] = useState<LectureGroup | null>(null);
   const [selectedDevField, setSelectedDevField] = useState<DevelopmentField | null>(null);
-  
+  const [selectedAssignment, setSelectedAssignment] = useState<Assignment | null>(null);
+
   const [isLectureDialogOpen, setIsLectureDialogOpen] = useState(false);
   const [isDevDialogOpen, setIsDevDialogOpen] = useState(false);
+  const [isAssignmentDialogOpen, setIsAssignmentDialogOpen] = useState(false);
   
   const { toast } = useToast();
   const { user, userData, loading: authLoading } = useAuth();
@@ -641,13 +786,18 @@ export default function AdminPage() {
     setDevFields(fields);
   }
 
+  const fetchAndSetAssignments = async () => {
+    const assignments = await getAssignments();
+    setAssignments(assignments);
+  }
+
   useEffect(() => {
     if (!authLoading && (!user || !userData?.isAdmin)) {
       toast({title: "غير مصرح لك بالدخول", variant: "destructive"});
       router.push('/');
     } else if (user && userData?.isAdmin) {
         setLoadingData(true);
-        Promise.all([fetchAndSetLectureGroups(), fetchAndSetDevFields()]).finally(() => setLoadingData(false));
+        Promise.all([fetchAndSetLectureGroups(), fetchAndSetDevFields(), fetchAndSetAssignments()]).finally(() => setLoadingData(false));
     }
   }, [user, userData, authLoading, router, toast]);
 
@@ -659,12 +809,9 @@ export default function AdminPage() {
     );
   }
   
-  const handleLectureSave = () => {
-    fetchAndSetLectureGroups();
-  };
-  const handleDevSave = () => {
-    fetchAndSetDevFields();
-  };
+  const handleLectureSave = () => fetchAndSetLectureGroups();
+  const handleDevSave = () => fetchAndSetDevFields();
+  const handleAssignmentSave = () => fetchAndSetAssignments();
 
   const handleEditLecture = (group: LectureGroup | null) => {
     setSelectedGroup(group);
@@ -674,6 +821,11 @@ export default function AdminPage() {
     setSelectedDevField(field);
     setIsDevDialogOpen(true);
   }
+  const handleEditAssignment = (assignment: Assignment | null) => {
+    setSelectedAssignment(assignment);
+    setIsAssignmentDialogOpen(true);
+  }
+
 
   const handleSeedLectures = async () => {
     try {
@@ -707,10 +859,11 @@ export default function AdminPage() {
       </div>
       
       <Tabs defaultValue="lectures" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="lectures"><BookCopy className="ml-2 h-4 w-4" />إدارة المحاضرات</TabsTrigger>
               <TabsTrigger value="users"><Users className="ml-2 h-4 w-4" />إدارة المستخدمين</TabsTrigger>
               <TabsTrigger value="development"><Sparkles className="ml-2 h-4 w-4" />إدارة التطوير</TabsTrigger>
+              <TabsTrigger value="assignments"><PencilRuler className="ml-2 h-4 w-4" />إدارة التكليفات</TabsTrigger>
           </TabsList>
           
           <Dialog open={isLectureDialogOpen} onOpenChange={setIsLectureDialogOpen}>
@@ -744,6 +897,20 @@ export default function AdminPage() {
                 <DevFieldForm field={selectedDevField} onSave={handleDevSave} closeDialog={() => setIsDevDialogOpen(false)} />
             </DialogContent>
           </Dialog>
+
+          <Dialog open={isAssignmentDialogOpen} onOpenChange={setIsAssignmentDialogOpen}>
+            <TabsContent value="assignments" className="mt-6">
+                <AssignmentsManagement 
+                    assignments={assignments}
+                    fetchAndSetAssignments={fetchAndSetAssignments}
+                    onEdit={handleEditAssignment}
+                />
+            </TabsContent>
+            <DialogContent className="sm:max-w-2xl">
+                <AssignmentForm assignment={selectedAssignment} onSave={handleAssignmentSave} closeDialog={() => setIsAssignmentDialogOpen(false)} />
+            </DialogContent>
+          </Dialog>
+
       </Tabs>
     </div>
   );
