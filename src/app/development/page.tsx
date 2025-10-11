@@ -2,19 +2,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getDevelopmentFields } from "@/lib/lecture-service";
 import { DevelopmentField } from "@/lib/types";
-import { ArrowLeft, BookMarked, Code, Linkedin, Palette, Link as LinkIcon, Loader2 } from "lucide-react";
+import { ArrowLeft, Link as LinkIcon, Loader2 } from "lucide-react";
 import Link from "next/link";
-
-const iconMap: { [key: string]: React.ReactNode } = {
-    programming: <Code className="w-10 h-10 text-primary" />,
-    design: <Palette className="w-10 h-10 text-primary" />,
-    linkedin: <Linkedin className="w-10 h-10 text-primary" />,
-    default: <BookMarked className="w-10 h-10 text-primary" />
-};
+import { DynamicIcon } from "@/components/shared/DynamicIcon";
 
 function RoadmapSection({ field }: { field: DevelopmentField }) {
     return (
@@ -22,7 +15,7 @@ function RoadmapSection({ field }: { field: DevelopmentField }) {
             <AccordionTrigger className="text-xl font-bold hover:no-underline">
                 <div className="flex items-center gap-4">
                     <div className="p-3 bg-primary/10 rounded-lg">
-                        {iconMap[field.icon] || iconMap.default}
+                        <DynamicIcon name={field.icon} className="w-10 h-10 text-primary" />
                     </div>
                     <span>{field.title}</span>
                 </div>
@@ -30,7 +23,7 @@ function RoadmapSection({ field }: { field: DevelopmentField }) {
             <AccordionContent>
                 <p className="text-muted-foreground mb-6 px-4">{field.description}</p>
                 <div className="flex flex-col gap-3">
-                    {field.roadmap.map((item, index) => (
+                    {field.roadmap.map((item) => (
                         <Link
                             key={item.id}
                             href={item.url}
@@ -58,9 +51,14 @@ export default function DevelopmentPage() {
     useEffect(() => {
         const fetchDevFields = async () => {
             setLoading(true);
-            const fields = await getDevelopmentFields();
-            setDevFields(fields);
-            setLoading(false);
+            try {
+                const fields = await getDevelopmentFields();
+                setDevFields(fields);
+            } catch (error) {
+                console.error("Failed to fetch development fields:", error);
+            } finally {
+                setLoading(false);
+            }
         }
         fetchDevFields();
     }, []);

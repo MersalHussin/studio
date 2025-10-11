@@ -14,8 +14,8 @@ export type UserData = {
     email: string;
     academicYear: AcademicYear;
     earnedBadges: string[];
-    isAdmin?: boolean;
-    isApproved?: boolean;
+    isAdmin: boolean;
+    isApproved: boolean;
 };
 
 export type User = {
@@ -34,7 +34,7 @@ export type QuizQuestion = {
 };
 
 export type Lecture = {
-  id: string;
+  id:string;
   title: string;
   description: string;
   pdfUrl: string;

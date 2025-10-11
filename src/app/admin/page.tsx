@@ -53,6 +53,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
+import { DynamicIcon } from "@/components/shared/DynamicIcon";
 
 // --- Form Schemas ---
 const quizQuestionSchema = z.object({
@@ -88,21 +89,9 @@ const roadmapLinkSchema = z.object({
 const devFieldSchema = z.object({
     title: z.string().min(1, "عنوان المجال مطلوب"),
     description: z.string().min(1, "وصف المجال مطلوب"),
-    icon: z.string().min(1, "الأيقونة مطلوبة"),
+    icon: z.string().min(1, "الأيقونة مطلوبة (اسم أيقونة من Lucide)"),
     roadmap: z.array(roadmapLinkSchema).default([]),
 });
-
-
-const ICONS = {
-    programming: "البرمجة",
-    design: "التصميم",
-    linkedin: "لينكدإن"
-};
-const iconMap: { [key: string]: React.ReactNode } = {
-    programming: <Code className="w-5 h-5" />,
-    design: <Palette className="w-5 h-5" />,
-    linkedin: <Linkedin className="w-5 h-5" />
-};
 
 // --- Lecture Management Components ---
 function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup | null, onSave: (data: LectureGroup) => void, closeDialog: () => void }) {
@@ -133,7 +122,7 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
             const finalImageUrl = values.imageUrl || undefined;
             const lecturesWithImage = values.lectures.map(lecture => ({
                 ...lecture,
-                image: finalImageUrl
+                image: lecture.image || finalImageUrl
             }));
             const groupData = { ...values, lectures: lecturesWithImage, imageUrl: finalImageUrl };
 
@@ -472,13 +461,15 @@ function DevFieldForm({ field, onSave, closeDialog }: { field?: DevelopmentField
     const { toast } = useToast();
     const form = useForm<z.infer<typeof devFieldSchema>>({
         resolver: zodResolver(devFieldSchema),
-        defaultValues: field || { title: "", description: "", icon: "programming", roadmap: [] },
+        defaultValues: field || { title: "", description: "", icon: "BookHeart", roadmap: [] },
     });
 
     const { fields, append, remove, move } = useFieldArray({
         control: form.control,
         name: "roadmap"
     });
+    
+    const iconName = form.watch("icon");
 
     async function onSubmit(values: z.infer<typeof devFieldSchema>) {
         try {
@@ -516,20 +507,19 @@ function DevFieldForm({ field, onSave, closeDialog }: { field?: DevelopmentField
                     <FormField control={form.control} name="description" render={({ field }) => (
                         <FormItem><FormLabel>الوصف</FormLabel><FormControl><Textarea {...field} rows={3} /></FormControl><FormMessage /></FormItem>
                     )} />
-                    <FormField control={form.control} name="icon" render={({ field: selectField }) => (
+                    <FormField control={form.control} name="icon" render={({ field }) => (
                         <FormItem>
                             <FormLabel>الأيقونة</FormLabel>
-                            <Select onValueChange={selectField.onChange} defaultValue={selectField.value}>
-                                <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                                <SelectContent>
-                                    {Object.entries(ICONS).map(([key, value]) => (
-                                        <SelectItem key={key} value={key}>
-                                            <div className="flex items-center gap-2">{iconMap[key]} {value}</div>
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
+                            <div className="flex items-center gap-2">
+                                <FormControl>
+                                    <Input {...field} placeholder="اسم أيقونة من Lucide (مثال: Rocket)"/>
+                                </FormControl>
+                                <DynamicIcon name={iconName} className="w-8 h-8 p-1 border rounded-md" />
+                            </div>
+                             <FormMessage />
+                             <p className="text-xs text-muted-foreground pt-1">
+                                تصفح الأيقونات المتاحة على <a href="https://lucide.dev/icons/" target="_blank" rel="noopener noreferrer" className="underline">lucide.dev/icons</a>
+                            </p>
                         </FormItem>
                     )} />
 
@@ -614,12 +604,15 @@ function DevelopmentManagement({ devFields, fetchAndSetDevFields, onEdit, onSeed
                         {devFields.length > 0 ? (
                             devFields.map((field) => (
                                 <TableRow key={field.id}>
-                                    <TableCell className="font-medium flex items-center gap-2">{iconMap[field.icon] || null} {field.title}</TableCell>
+                                    <TableCell className="font-medium flex items-center gap-2">
+                                        <DynamicIcon name={field.icon} className="h-5 w-5 text-muted-foreground" /> 
+                                        {field.title}
+                                    </TableCell>
                                     <TableCell className="text-muted-foreground truncate max-w-sm">{field.description}</TableCell>
                                     <TableCell>{field.roadmap.length}</TableCell>
                                     <TableCell><div className="flex gap-2">
                                         <Button variant="ghost" size="icon" onClick={() => onEdit(field)}><Edit className="h-4 w-4" /></Button>
-                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => handleDelete(field.id)}><Trash2 className="h-4 w-4" /></Button>
+                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => field.id && handleDelete(field.id)}><Trash2 className="h-4 w-4" /></Button>
                                     </div></TableCell>
                                 </TableRow>
                             ))

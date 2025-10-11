@@ -106,38 +106,32 @@ export const DEVELOPMENT_ROADMAPS: DevelopmentField[] = [
     {
         id: 'programming',
         title: 'البرمجة وتطوير المواقع',
-        icon: 'programming',
+        icon: 'Code',
         description: 'ابدأ رحلتك في عالم البرمجة وتعلم كيفية بناء المواقع والتطبيقات. هذا المسار يغطي الأساسيات والتقنيات المتقدمة.',
         roadmap: [
-            { title: 'أساسيات HTML', url: '#' },
-            { title: 'تعلم CSS للتصميم', url: '#' },
-            { title: 'مقدمة في JavaScript', url: '#' },
-            { title: 'تعلم React لبناء الواجهات', url: '#' },
-            { title: 'بناء الواجهات الخلفية مع Node.js', url: '#' },
+            { id: '1', title: 'أساسيات HTML', url: '#' },
+            { id: '2', title: 'تعلم CSS للتصميم', url: '#' },
+            { id: '3', title: 'مقدمة في JavaScript', url: '#' },
         ]
     },
     {
         id: 'design',
         title: 'التصميم والجرافيك',
-        icon: 'design',
+        icon: 'Palette',
         description: 'أطلق العنان لإبداعك وتعلم أساسيات التصميم الجرافيكي وتصميم واجهات المستخدم لتصنع تجارب بصرية مذهلة.',
         roadmap: [
-            { title: 'مبادئ التصميم الجرافيكي', url: '#' },
-            { title: 'تعلم Adobe Photoshop', url: '#' },
-            { title: 'أساسيات تصميم الشعارات', url: '#' },
-            { title: 'تصميم واجهات المستخدم (UI/UX) مع Figma', url: '#' },
+            { id: '1', title: 'مبادئ التصميم الجرافيكي', url: '#' },
+            { id: '2', title: 'تصميم واجهات المستخدم (UI/UX) مع Figma', url: '#' },
         ]
     },
     {
         id: 'linkedin',
         title: 'بناء ملف شخصي احترافي على LinkedIn',
-        icon: 'linkedin',
+        icon: 'Linkedin',
         description: 'تعلم كيفية إنشاء ملف شخصي قوي على LinkedIn يجذب فرص العمل ويساعدك على بناء شبكة علاقات مهنية.',
         roadmap: [
-            { title: 'كتابة عنوان احترافي (Headline)', url: '#' },
-            { title: 'صياغة قسم "حول" (About) جذاب', url: '#' },
-            { title: 'إضافة المهارات والتوصيات', url: '#' },
-            { title: 'استراتيجيات التواصل وبناء الشبكات', url: '#' },
+            { id: '1', title: 'كتابة عنوان احترافي (Headline)', url: '#' },
+            { id: '2', title: 'صياغة قسم "حول" (About) جذاب', url: '#' },
         ]
     }
 ];
