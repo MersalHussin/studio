@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ArrowLeft, FileText, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, use } from "react";
 import { Lecture } from "@/lib/types";
 
 function getGoogleDriveEmbedUrl(url: string): string | null {
@@ -23,19 +23,19 @@ function getGoogleDriveEmbedUrl(url: string): string | null {
 }
 
 
-export default function LecturePage({ params }: { params: { id: string } }) {
+export default function LecturePage({ params }: { params: Promise<{ id: string }> }) {
   const [lecture, setLecture] = useState<Lecture | null | undefined>(undefined);
+  const { id } = use(params);
   
   useEffect(() => {
     const fetchLecture = async () => {
-        const id = params.id;
         if (id) {
             const foundLecture = await getLectureById(id);
             setLecture(foundLecture);
         }
     }
     fetchLecture();
-  }, [params.id]);
+  }, [id]);
 
 
   if (lecture === undefined) {

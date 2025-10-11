@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, use } from "react";
 import { Loader2, Award, XCircle, RefreshCw, ArrowLeft, ArrowRight } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import Link from "next/link";
@@ -243,14 +243,14 @@ function QuizForm({ lecture, user, onRetake }: { lecture: Lecture, user: UserDat
 }
 
 
-export default function QuizPage({ params }: { params: { id: string } }) {
+export default function QuizPage({ params }: { params: Promise<{ id: string }> }) {
   const [lecture, setLecture] = useState<Lecture | null | undefined>(undefined);
   const router = useRouter();
   const { user, userData, loading: authLoading } = useAuth();
   const [showQuiz, setShowQuiz] = useState(false);
+  const { id } = use(params);
   
   useEffect(() => {
-    const id = params.id;
     if (!authLoading && !user) {
       router.push('/login');
     } else if (user) {
@@ -265,7 +265,7 @@ export default function QuizPage({ params }: { params: { id: string } }) {
         }
         fetchLecture();
     }
-  }, [user, authLoading, router, params.id, userData]);
+  }, [user, authLoading, router, id, userData]);
   
   if (lecture === undefined || authLoading || !user || !userData) {
     return <div className="flex justify-center items-center h-screen"><Loader2 className="h-8 w-8 animate-spin" /></div>
@@ -275,7 +275,6 @@ export default function QuizPage({ params }: { params: { id: string } }) {
     notFound();
   }
   
-  const id = params.id;
   if (!showQuiz && userData.earnedBadges?.includes(id)) {
     return (
         <div className="container mx-auto px-4 py-12 text-center">
