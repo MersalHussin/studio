@@ -1,5 +1,4 @@
 
-
 'use client'
 
 import { getLectureById } from "@/lib/lecture-service";
@@ -36,7 +35,7 @@ export default function LecturePage({ params }: { params: { id: string } }) {
         }
     }
     fetchLecture();
-  }, [params]);
+  }, [params.id]);
 
 
   if (lecture === undefined) {
