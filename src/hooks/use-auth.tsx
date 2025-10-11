@@ -25,33 +25,36 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-            setUser(user);
-            setLoading(false);
+        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+            setUser(currentUser);
+            if (currentUser) {
+                const userDocRef = doc(db, 'users', currentUser.uid);
+                // Set up the real-time listener for user data
+                const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
+                    if (doc.exists()) {
+                        setUserData(doc.data() as UserData);
+                    } else {
+                        setUserData(null);
+                    }
+                    setLoading(false);
+                }, (error) => {
+                    console.error("Firestore snapshot error:", error);
+                    setUserData(null);
+                    setLoading(false);
+                });
+                // Return the cleanup function for the firestore listener
+                return () => unsubscribeFirestore();
+            } else {
+                // No user, clear data and finish loading
+                setUserData(null);
+                setLoading(false);
+            }
         });
-        
-        return () => unsubscribeAuth();
+
+        // Return the cleanup function for the auth state listener
+        return () => unsubscribe();
     }, []);
 
-    useEffect(() => {
-        if (user) {
-            const userDocRef = doc(db, "users", user.uid);
-            const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
-                if (doc.exists()) {
-                    setUserData(doc.data() as UserData);
-                } else {
-                    setUserData(null);
-                }
-            }, (error) => {
-                console.error("Snapshot listener error:", error);
-                setUserData(null);
-            });
-            
-            return () => unsubscribeFirestore();
-        } else {
-            setUserData(null);
-        }
-    }, [user]);
 
     const login = (email: string, pass: string) => {
         setLoading(true);
@@ -83,25 +86,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
     
     const updateUserPhoto = async (photoURL: string) => {
-        if (!user) throw new Error("No user is signed in.");
-
+        const currentUser = auth.currentUser;
+        if (!currentUser) throw new Error("No user is signed in.");
+    
         try {
             // Update profile in Firebase Auth
-            await updateProfile(user, { photoURL });
-
+            await updateProfile(currentUser, { photoURL });
+    
             // Update photoURL in Firestore
-            const userDocRef = doc(db, "users", user.uid);
+            const userDocRef = doc(db, "users", currentUser.uid);
             await firestoreUpdateDoc(userDocRef, { photoURL });
-
-            // Manually update local state to reflect change immediately
-            setUser(prevUser => prevUser ? { ...prevUser, photoURL } as FirebaseUser : null);
-            setUserData(prevData => prevData ? { ...prevData, photoURL } : null);
-
+    
         } catch (error) {
             console.error("Error updating user photo:", error);
             throw error;
         }
     };
+    
 
     const logout = () => {
         return signOut(auth);
@@ -110,7 +111,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return (
         <AuthContext.Provider value={{ user, userData, loading, login, register, logout, updateUserPhoto }}>
             <FirebaseErrorListener />
-            {children}
+            {!loading && children}
         </AuthContext.Provider>
     );
 };
