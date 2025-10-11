@@ -85,7 +85,7 @@ export function Header() {
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src={user.photoURL || `https://api.dicebear.com/7.x/initials/svg?seed=${user.displayName}`} />
+                    <AvatarImage src={user.photoURL || `https://api.dicebear.com/7.x/initials/svg?seed=${user.displayName}`} alt={user.displayName || 'User'} />
                     <AvatarFallback><User /></AvatarFallback>
                   </Avatar>
                   <span className="sr-only">تبديل قائمة المستخدم</span>

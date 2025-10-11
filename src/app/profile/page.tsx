@@ -8,7 +8,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ACADEMIC_YEARS } from "@/lib/constants";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Award, Edit, User as UserIcon, Loader2, BookOpen } from "lucide-react";
+import { Award, Edit, User as UserIcon, Loader2, BookOpen, Image as ImageIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
@@ -19,15 +19,19 @@ import { db } from "@/lib/firebase";
 import Link from "next/link";
 import { getLectureById } from "@/lib/lecture-service";
 import { Lecture } from "@/lib/types";
+import Image from "next/image";
 
 const profileSchema = z.object({
   academicYear: z.string(),
 });
 
+const boyAvatarUrl = 'https://i.suar.me/81XmV/l';
+const girlAvatarUrl = 'https://i.suar.me/j5Q7x/l';
+
 export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
-  const { user, userData, loading: authLoading } = useAuth();
+  const { user, userData, loading: authLoading, updateUserPhoto } = useAuth();
   const router = useRouter();
   const [isUpdating, setIsUpdating] = useState(false);
   const [earnedBadges, setEarnedBadges] = useState<Lecture[]>([]);
@@ -81,6 +85,26 @@ export default function ProfilePage() {
     }
   }
 
+  const handleAvatarChange = async (newUrl: string) => {
+    if (!user) return;
+    setIsUpdating(true);
+    try {
+        await updateUserPhoto(newUrl);
+        toast({
+            title: "تم تحديث الصورة الرمزية",
+            description: "تم تغيير صورتك الشخصية بنجاح.",
+        });
+    } catch (error) {
+         toast({
+            title: "خطأ",
+            description: "لم نتمكن من تحديث صورتك. حاول مرة أخرى.",
+            variant: "destructive"
+        });
+    } finally {
+        setIsUpdating(false);
+    }
+  }
+
   if (authLoading || !user || !userData) {
     return (
         <div className="flex justify-center items-center h-screen">
@@ -95,12 +119,30 @@ export default function ProfilePage() {
         <div className="md:col-span-1">
           <Card>
             <CardContent className="p-6 flex flex-col items-center text-center">
-              <Avatar className="w-24 h-24 mb-4">
-                <AvatarImage src={user.photoURL || `https://api.dicebear.com/7.x/initials/svg?seed=${userData.name}`} />
-                <AvatarFallback><UserIcon /></AvatarFallback>
-              </Avatar>
+              <div className="relative group">
+                <Avatar className="w-24 h-24 mb-4">
+                    <AvatarImage src={user.photoURL || `https://api.dicebear.com/7.x/initials/svg?seed=${userData.name}`} alt={userData.name} />
+                    <AvatarFallback><UserIcon /></AvatarFallback>
+                </Avatar>
+                <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <ImageIcon className="text-white h-8 w-8" />
+                </div>
+              </div>
+
               <h2 className="text-2xl font-bold">{userData.name}</h2>
               <p className="text-muted-foreground">{userData.email}</p>
+
+              <div className="flex gap-2 my-4">
+                <Button size="sm" variant="outline" onClick={() => handleAvatarChange(boyAvatarUrl)} disabled={isUpdating}>
+                    <Image src={boyAvatarUrl} alt="ولد" width={20} height={20} className="rounded-full ml-2"/>
+                    ولد
+                </Button>
+                 <Button size="sm" variant="outline" onClick={() => handleAvatarChange(girlAvatarUrl)} disabled={isUpdating}>
+                    <Image src={girlAvatarUrl} alt="بنت" width={20} height={20} className="rounded-full ml-2"/>
+                    بنت
+                </Button>
+              </div>
+
               <div className="mt-4 w-full">
                 {isEditing ? (
                   <Form {...form}>

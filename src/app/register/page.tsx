@@ -41,9 +41,9 @@ export default function RegisterPage() {
       await register(values.email, values.password, values.name, values.academicYear);
       toast({
         title: "تم إنشاء الحساب بنجاح!",
-        description: "مرحباً بك في فارسي هب. يتم الآن توجيهك لملفك الشخصي.",
+        description: "مرحباً بك في فارسي هب. يتم الآن توجيهك لصفحة تسجيل الدخول.",
       });
-      router.push('/profile');
+      router.push('/login');
     } catch (error: any) {
         toast({
             title: "فشل إنشاء الحساب",

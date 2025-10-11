@@ -12,6 +12,7 @@ export type UserData = {
     uid: string;
     displayName: string;
     email: string;
+    photoURL?: string;
     academicYear: AcademicYear;
     earnedBadges: string[];
     isAdmin: boolean;
