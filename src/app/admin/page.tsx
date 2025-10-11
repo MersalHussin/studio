@@ -787,26 +787,42 @@ export default function AdminPage() {
   }
 
   const fetchAndSetAssignments = async () => {
-    const assignments = await getAssignments();
-    setAssignments(assignments);
+    if (userData?.isAdmin) {
+        const assignments = await getAssignments();
+        setAssignments(assignments);
+    }
   }
 
   useEffect(() => {
-    if (!authLoading && (!user || !userData?.isAdmin)) {
-      toast({title: "غير مصرح لك بالدخول", variant: "destructive"});
-      router.push('/');
-    } else if (user && userData?.isAdmin) {
-        setLoadingData(true);
-        Promise.all([fetchAndSetLectureGroups(), fetchAndSetDevFields(), fetchAndSetAssignments()]).finally(() => setLoadingData(false));
+    if (authLoading) {
+      return;
     }
+
+    if (!user || !userData?.isAdmin) {
+      toast({ title: "غير مصرح لك بالدخول", variant: "destructive" });
+      router.push('/');
+      return;
+    }
+
+    setLoadingData(true);
+    Promise.all([
+      fetchAndSetLectureGroups(),
+      fetchAndSetDevFields(),
+      fetchAndSetAssignments()
+    ]).finally(() => setLoadingData(false));
+
   }, [user, userData, authLoading, router, toast]);
 
-  if (authLoading || !user || !userData?.isAdmin || loadingData) {
+  if (authLoading || !userData || loadingData) {
     return (
       <div className="flex justify-center items-center h-screen">
         <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
+  }
+
+  if (!userData.isAdmin) {
+    return null; // or a redirect component
   }
   
   const handleLectureSave = () => fetchAndSetLectureGroups();
@@ -915,3 +931,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    
