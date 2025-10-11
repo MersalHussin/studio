@@ -247,9 +247,9 @@ export default function QuizPage({ params }: { params: { id: string } }) {
   const router = useRouter();
   const { user, userData, loading: authLoading } = useAuth();
   const [showQuiz, setShowQuiz] = useState(false);
-  const id = params.id;
   
   useEffect(() => {
+    const id = params.id;
     if (!authLoading && !user) {
       router.push('/login');
     } else if (user) {
@@ -264,7 +264,7 @@ export default function QuizPage({ params }: { params: { id: string } }) {
         }
         fetchLecture();
     }
-  }, [user, authLoading, router, id, userData]);
+  }, [user, authLoading, router, params.id, userData]);
   
   if (lecture === undefined || authLoading || !user || !userData) {
     return <div className="flex justify-center items-center h-screen"><Loader2 className="h-8 w-8 animate-spin" /></div>
@@ -273,7 +273,8 @@ export default function QuizPage({ params }: { params: { id: string } }) {
   if (!lecture) {
     notFound();
   }
-
+  
+  const id = params.id;
   if (!showQuiz && userData.earnedBadges?.includes(id)) {
     return (
         <div className="container mx-auto px-4 py-12 text-center">
@@ -307,4 +308,3 @@ export default function QuizPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
-    
