@@ -92,7 +92,7 @@ export default function ProfilePage() {
               
               <div className="text-center mt-4">
                 <h2 className="text-2xl font-bold">{userData.displayName}</h2>
-                <p className="text-lg text-muted-foreground">{userData.academicYear}</p>
+                <p className="text-lg text-muted-foreground">الفرقة: {userData.academicYear}</p>
                 <p className="text-sm text-muted-foreground mt-2">{user.email}</p>
               </div>
 
@@ -143,4 +143,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
