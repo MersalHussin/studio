@@ -39,11 +39,17 @@ export function getNotifications(userData: UserData, callback: (notifications: N
         const notifications: Notification[] = [];
         querySnapshot.forEach((doc) => {
             const data = doc.data();
-            notifications.push({ 
-                id: doc.id, 
-                ...data,
-                createdAt: data.createdAt?.toDate(),
-            } as Notification);
+            // Ensure createdAt is converted, can be null initially
+            const createdAt = data.createdAt ? data.createdAt.toDate() : null;
+            
+            // Only push notifications that have a valid creation date to be sorted
+            if(createdAt) {
+                notifications.push({ 
+                    id: doc.id, 
+                    ...data,
+                    createdAt: createdAt,
+                } as Notification);
+            }
         });
         // Sort by date on the client side
         notifications.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
