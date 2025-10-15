@@ -1,10 +1,12 @@
 
+
 import { db } from './firebase';
 import { collection, getDocs, doc, getDoc, addDoc, updateDoc, deleteDoc, writeBatch, query, where, serverTimestamp, orderBy } from 'firebase/firestore';
-import type { Lecture, LectureGroup, UserData, DevelopmentField, Assignment } from './types';
+import type { Lecture, LectureGroup, UserData, DevelopmentField, Assignment, Notification } from './types';
 import { LECTURES as seedData, DEVELOPMENT_ROADMAPS as seedDevData } from './data';
 import { errorEmitter } from './error-emitter';
 import { FirestorePermissionError } from './errors';
+import { addNotification } from './notifications-service';
 
 const LECTURE_GROUPS_COLLECTION = 'lectureGroups';
 const USERS_COLLECTION = 'users';
@@ -86,7 +88,7 @@ export async function getLecturesByGroupId(groupId: string): Promise<Lecture[]> 
 // Add a new lecture group
 export async function addLectureGroup(group: Omit<LectureGroup, 'id'>) {
     const groupRef = collection(db, LECTURE_GROUPS_COLLECTION);
-    return addDoc(groupRef, group).catch(serverError => {
+    const newDocRef = await addDoc(groupRef, group).catch(serverError => {
         const permissionError = new FirestorePermissionError({
             path: groupRef.path,
             operation: 'create',
@@ -95,6 +97,18 @@ export async function addLectureGroup(group: Omit<LectureGroup, 'id'>) {
         errorEmitter.emit('permission-error', permissionError);
         throw serverError; // Re-throw original error
     });
+
+    // Create notifications for each lecture in the group
+    for (const lecture of group.lectures) {
+        await addNotification({
+            title: `محاضرة جديدة: ${lecture.title}`,
+            type: 'lecture',
+            academicYear: group.academicYear,
+            href: `/lectures/${lecture.id}`,
+        });
+    }
+
+    return newDocRef;
 }
 
 // Update an existing lecture group
@@ -226,14 +240,14 @@ export async function getAssignments(userData?: UserData | null): Promise<Assign
     const assignmentsRef = collection(db, ASSIGNMENTS_COLLECTION);
     let q;
 
-    // We only query if we have the user data.
-    if (userData?.isAdmin) {
+    if (!userData) {
+      return [];
+    }
+
+    if (userData.isAdmin) {
         q = query(assignmentsRef, orderBy("createdAt", "desc"));
-    } else if (userData) {
-        q = query(assignmentsRef, where("academicYear", "==", userData.academicYear), orderBy("createdAt", "desc"));
     } else {
-        // If there's no user data, don't query.
-        return [];
+        q = query(assignmentsRef, where("academicYear", "==", userData.academicYear), orderBy("createdAt", "desc"));
     }
     
     try {
@@ -244,7 +258,6 @@ export async function getAssignments(userData?: UserData | null): Promise<Assign
             assignments.push({ 
                 id: doc.id, 
                 ...data,
-                // Ensure deadline and createdAt are converted to Date objects
                 deadline: data.deadline?.toDate(),
                 createdAt: data.createdAt?.toDate(),
             } as Assignment);
@@ -265,7 +278,7 @@ export async function getAssignments(userData?: UserData | null): Promise<Assign
 export async function addAssignment(assignment: Omit<Assignment, 'id' | 'createdAt'>) {
     const assignmentRef = collection(db, ASSIGNMENTS_COLLECTION);
     const data = { ...assignment, createdAt: serverTimestamp() };
-    return addDoc(assignmentRef, data).catch(serverError => {
+    const newDocRef = await addDoc(assignmentRef, data).catch(serverError => {
         const permissionError = new FirestorePermissionError({
             path: assignmentRef.path,
             operation: 'create',
@@ -274,6 +287,16 @@ export async function addAssignment(assignment: Omit<Assignment, 'id' | 'created
         errorEmitter.emit('permission-error', permissionError);
         throw serverError;
     });
+
+    // Create a notification
+    await addNotification({
+        title: `تكليف جديد: ${assignment.title}`,
+        type: 'assignment',
+        academicYear: assignment.academicYear,
+        href: '/assignments', // Or a more specific link if available
+    });
+    
+    return newDocRef;
 }
 
 // Update an existing assignment

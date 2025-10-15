@@ -11,13 +11,96 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu, User, LogOut } from "lucide-react";
+import { Menu, User, LogOut, Bell } from "lucide-react";
 import { NAV_LINKS } from "@/lib/nav-links";
 import { Logo } from "@/components/shared/Logo";
 import { cn } from "@/lib/utils";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { useEffect, useState } from "react";
+import { Notification } from "@/lib/types";
+import { getNotifications, markNotificationsAsRead } from "@/lib/notifications-service";
+import { formatDistanceToNow } from 'date-fns';
+import { ar } from 'date-fns/locale';
+
+function NotificationsBell() {
+    const { user, userData } = useAuth();
+    const [notifications, setNotifications] = useState<Notification[]>([]);
+    const [unreadCount, setUnreadCount] = useState(0);
+    const [isOpen, setIsOpen] = useState(false);
+
+    useEffect(() => {
+        if (user && userData) {
+            const unsubscribe = getNotifications(userData, (newNotifications) => {
+                setNotifications(newNotifications);
+                setUnreadCount(newNotifications.filter(n => !n.isRead).length);
+            });
+            return () => unsubscribe();
+        }
+    }, [user, userData]);
+
+    const handleOpenChange = async (open: boolean) => {
+        setIsOpen(open);
+        if (!open && unreadCount > 0) {
+            // When closing the popover, mark all as read
+            await markNotificationsAsRead(user!.uid);
+            setUnreadCount(0);
+        }
+    };
+    
+    if (!userData) return null;
+
+    return (
+        <Popover open={isOpen} onOpenChange={handleOpenChange}>
+            <PopoverTrigger asChild>
+                <Button variant="ghost" size="icon" className="relative">
+                    <Bell className="h-5 w-5" />
+                    {unreadCount > 0 && (
+                        <span className="absolute top-1 right-1 flex h-3 w-3">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                        </span>
+                    )}
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80" align="end">
+                <div className="grid gap-4">
+                    <div className="space-y-2">
+                        <h4 className="font-medium leading-none">الإشعارات</h4>
+                        <p className="text-sm text-muted-foreground">
+                            آخر التحديثات للمحاضرات والتكليفات.
+                        </p>
+                    </div>
+                    <div className="grid gap-2 max-h-96 overflow-y-auto">
+                        {notifications.length > 0 ? (
+                            notifications.map((notification) => (
+                                <Link
+                                    key={notification.id}
+                                    href={notification.href}
+                                    className="-m-3 flex items-start rounded-lg p-3 transition-all hover:bg-accent"
+                                    onClick={() => handleOpenChange(false)}
+                                >
+                                    {!notification.isRead && <div className="h-2 w-2 rounded-full bg-primary mt-1.5 ml-3 shrink-0" />}
+                                    <div className="space-y-1">
+                                        <p className="text-sm font-medium leading-none">{notification.title}</p>
+                                        <p className="text-xs text-muted-foreground">
+                                           {formatDistanceToNow(notification.createdAt, { addSuffix: true, locale: ar })}
+                                        </p>
+                                    </div>
+                                </Link>
+                            ))
+                        ) : (
+                            <p className="text-sm text-muted-foreground text-center py-4">لا توجد إشعارات جديدة.</p>
+                        )}
+                    </div>
+                </div>
+            </PopoverContent>
+        </Popover>
+    )
+}
+
 
 export function Header() {
   const pathname = usePathname();
@@ -79,8 +162,10 @@ export function Header() {
           </nav>
         </div>
         
-        <div className="flex items-center gap-4 ms-auto">
+        <div className="flex items-center gap-2 ms-auto">
           {user ? (
+            <>
+             <NotificationsBell />
              <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
@@ -108,6 +193,7 @@ export function Header() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            </>
           ) : (
             <>
               <Button asChild variant="ghost">

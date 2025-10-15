@@ -1,4 +1,5 @@
 
+
 export type NavLink = {
   href: string;
   label: string;
@@ -76,4 +77,17 @@ export type Assignment = {
     assignmentType: AssignmentType;
     createdAt: Date; 
     deadline: Date;
+};
+
+// Types for Notifications
+export type NotificationType = 'lecture' | 'assignment';
+
+export type Notification = {
+    id: string;
+    title: string;
+    type: NotificationType;
+    academicYear: AcademicYear;
+    href: string;
+    createdAt: Date;
+    isRead: boolean;
 };
