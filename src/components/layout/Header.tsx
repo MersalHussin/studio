@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -83,8 +84,8 @@ function NotificationsBell() {
                                     onClick={() => handleOpenChange(false)}
                                 >
                                     {!notification.isRead && <div className="h-2 w-2 rounded-full bg-primary mt-1.5 ml-3 shrink-0" />}
-                                    <div className="space-y-1">
-                                        <p className="text-sm font-medium leading-none">{notification.title}</p>
+                                    <div className="space-y-1 overflow-hidden">
+                                        <p className="text-sm font-medium leading-none truncate">{notification.title}</p>
                                         <p className="text-xs text-muted-foreground">
                                            {notification.createdAt ? formatDistanceToNow(notification.createdAt, { addSuffix: true, locale: ar }) : 'الآن...'}
                                         </p>
