@@ -26,21 +26,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
+        setLoading(true);
+        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
             setUser(currentUser);
             if (!currentUser) {
                 setUserData(null);
                 setLoading(false);
             }
         });
-
-        return () => unsubscribeAuth();
+        return () => unsubscribe();
     }, []);
 
     useEffect(() => {
         if (user) {
             const userDocRef = doc(db, 'users', user.uid);
-            const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
+            const unsubscribe = onSnapshot(userDocRef, (doc) => {
                 if (doc.exists()) {
                     setUserData(doc.data() as UserData);
                 } else {
@@ -53,7 +53,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 setLoading(false);
             });
 
-            return () => unsubscribeFirestore();
+            return () => unsubscribe();
         }
     }, [user]);
 
