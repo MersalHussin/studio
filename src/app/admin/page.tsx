@@ -19,7 +19,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogFooter,
   DialogClose
 } from "@/components/ui/dialog";
 import {
@@ -40,7 +39,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { LectureGroup, UserData, DevelopmentField, RoadmapLink, Assignment, AssignmentType } from "@/lib/types";
-import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical, FileQuestion, Users, CheckCircle, XCircle, Sparkles, PencilRuler } from "lucide-react";
+import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical, FileQuestion, Users, CheckCircle, XCircle, Sparkles, PencilRuler, CalendarIcon } from "lucide-react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -55,6 +54,9 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { DynamicIcon } from "@/components/shared/DynamicIcon";
 import { format } from "date-fns";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
 
 // --- Form Schemas ---
 const quizQuestionSchema = z.object({
@@ -97,6 +99,7 @@ const assignmentSchema = z.object({
     description: z.string().min(1, "وصف التكليف مطلوب"),
     academicYear: z.string().min(1, "الفرقة الدراسية مطلوبة"),
     assignmentType: z.enum(['مكتوب', 'فيديو', 'نشاط'], { required_error: "نوع التكليف مطلوب"}),
+    deadline: z.date({ required_error: "موعد التسليم مطلوب" }),
 });
 
 
@@ -629,7 +632,7 @@ function AssignmentForm({ assignment, onSave, closeDialog }: { assignment?: Assi
     const { toast } = useToast();
     const form = useForm<z.infer<typeof assignmentSchema>>({
         resolver: zodResolver(assignmentSchema),
-        defaultValues: assignment || { title: "", description: "", academicYear: "الأولى", assignmentType: "مكتوب" },
+        defaultValues: assignment ? { ...assignment, deadline: assignment.deadline.toDate() } : { title: "", description: "", academicYear: "الأولى", assignmentType: "مكتوب", deadline: new Date() },
     });
 
     async function onSubmit(values: z.infer<typeof assignmentSchema>) {
@@ -641,7 +644,7 @@ function AssignmentForm({ assignment, onSave, closeDialog }: { assignment?: Assi
                 await addAssignment(values);
                 toast({ title: "تم إضافة التكليف بنجاح!" });
             }
-            onSave({ ...values, id: assignment?.id || '', createdAt: assignment?.createdAt || new Date() });
+            onSave({ ...values, id: assignment?.id || '', createdAt: assignment?.createdAt || new Date(), deadline: values.deadline });
             closeDialog();
         } catch (error) {
             console.error("Error saving assignment", error);
@@ -685,6 +688,44 @@ function AssignmentForm({ assignment, onSave, closeDialog }: { assignment?: Assi
                             </FormItem>
                         )} />
                     </div>
+                     <FormField
+                        control={form.control}
+                        name="deadline"
+                        render={({ field }) => (
+                            <FormItem className="flex flex-col">
+                            <FormLabel>موعد التسليم</FormLabel>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                <FormControl>
+                                    <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                        "w-full pl-3 text-left font-normal",
+                                        !field.value && "text-muted-foreground"
+                                    )}
+                                    >
+                                    {field.value ? (
+                                        format(field.value, "PPP")
+                                    ) : (
+                                        <span>اختر تاريخًا</span>
+                                    )}
+                                    <CalendarIcon className="mr-auto h-4 w-4 opacity-50" />
+                                    </Button>
+                                </FormControl>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                <Calendar
+                                    mode="single"
+                                    selected={field.value}
+                                    onSelect={field.onChange}
+                                    initialFocus
+                                />
+                                </PopoverContent>
+                            </Popover>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
                 </div>
                  <DialogFooter>
                     <DialogClose asChild><Button type="button" variant="secondary">إلغاء</Button></DialogClose>
@@ -731,6 +772,7 @@ function AssignmentsManagement({ assignments, fetchAndSetAssignments, onEdit }: 
                         <TableHead>الفرقة</TableHead>
                         <TableHead>النوع</TableHead>
                         <TableHead>تاريخ النشر</TableHead>
+                        <TableHead>موعد التسليم</TableHead>
                         <TableHead>الإجراءات</TableHead>
                     </TableRow></TableHeader>
                     <TableBody>
@@ -741,6 +783,7 @@ function AssignmentsManagement({ assignments, fetchAndSetAssignments, onEdit }: 
                                     <TableCell>{assignment.academicYear}</TableCell>
                                     <TableCell>{assignment.assignmentType}</TableCell>
                                     <TableCell>{assignment.createdAt ? format(assignment.createdAt.toDate(), 'yyyy/MM/dd') : 'غير محدد'}</TableCell>
+                                    <TableCell>{assignment.deadline ? format(assignment.deadline.toDate(), 'yyyy/MM/dd') : 'غير محدد'}</TableCell>
                                     <TableCell><div className="flex gap-2">
                                         <Button variant="ghost" size="icon" onClick={() => onEdit(assignment)}><Edit className="h-4 w-4" /></Button>
                                         <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => assignment.id && handleDelete(assignment.id)}><Trash2 className="h-4 w-4" /></Button>
@@ -748,7 +791,7 @@ function AssignmentsManagement({ assignments, fetchAndSetAssignments, onEdit }: 
                                 </TableRow>
                             ))
                         ) : (
-                            <TableRow><TableCell colSpan={5} className="text-center h-24">لا توجد تكليفات حاليًا. ابدأ بإضافة تكليف جديد.</TableCell></TableRow>
+                            <TableRow><TableCell colSpan={6} className="text-center h-24">لا توجد تكليفات حاليًا. ابدأ بإضافة تكليف جديد.</TableCell></TableRow>
                         )}
                     </TableBody>
                 </Table>
@@ -817,6 +860,7 @@ export default function AdminPage() {
 
   }, [user, userData, authLoading, router, toast]);
 
+
   if (authLoading || !user || !userData || loadingData) {
     return (
       <div className="flex justify-center items-center h-screen">
@@ -826,9 +870,12 @@ export default function AdminPage() {
   }
 
   if (!userData.isAdmin) {
-    toast({ title: "غير مصرح لك بالدخول", variant: "destructive" });
-    router.push('/');
-    return null; // or a redirect component
+    // This case should be handled by the useEffect redirect, but as a fallback:
+    return (
+        <div className="flex justify-center items-center h-screen">
+          <p>غير مصرح لك بالدخول.</p>
+        </div>
+    );
   }
   
   const handleLectureSave = () => fetchAndSetLectureGroups();

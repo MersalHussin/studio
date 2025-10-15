@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { getAssignments } from '@/lib/lecture-service';
 import { Assignment, UserData } from '@/lib/types';
 import { useAuth } from '@/hooks/use-auth';
-import { Loader2, ShieldAlert, PencilRuler } from 'lucide-react';
+import { Loader2, ShieldAlert, PencilRuler, CalendarClock } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -13,8 +13,10 @@ import { format } from 'date-fns';
 import { useRouter } from 'next/navigation';
 
 function AssignmentCard({ assignment }: { assignment: Assignment }) {
+  const isPastDeadline = assignment.deadline && new Date() > assignment.deadline.toDate();
+  
   return (
-    <Card>
+    <Card className={cn(isPastDeadline && "opacity-60")}>
       <CardHeader>
         <div className="flex justify-between items-start">
             <div>
@@ -27,7 +29,14 @@ function AssignmentCard({ assignment }: { assignment: Assignment }) {
       <CardContent>
         <p className="whitespace-pre-wrap">{assignment.description}</p>
       </CardContent>
-      <CardFooter>
+      <CardFooter className="flex-col items-start gap-2">
+        <p className="text-xs text-muted-foreground flex items-center gap-1">
+          <CalendarClock className="w-3 h-3" />
+          <span>موعد التسليم:</span>
+          <span className={cn("font-medium", isPastDeadline ? "text-destructive" : "text-primary")}>
+            {assignment.deadline ? format(assignment.deadline.toDate(), 'yyyy/MM/dd') : 'غير محدد'}
+          </span>
+        </p>
         <p className="text-xs text-muted-foreground">
           تاريخ النشر: {assignment.createdAt ? format(assignment.createdAt.toDate(), 'yyyy/MM/dd') : 'غير محدد'}
         </p>
@@ -43,19 +52,14 @@ export default function AssignmentsPage() {
   const router = useRouter();
 
   useEffect(() => {
-    // While auth is loading, or if there is no user yet, keep showing the loader.
-    if (authLoading || !user) {
+    if (authLoading) {
       setLoading(true);
       return;
     }
-
-    // If there is no user, redirect to login. This is a failsafe.
     if (!user) {
       router.push('/login');
       return;
     }
-    
-    // If we have user data, we can proceed.
     if (userData) {
       if (userData.isApproved || userData.isAdmin) {
         const fetchAssignments = async () => {
@@ -71,13 +75,8 @@ export default function AssignmentsPage() {
         };
         fetchAssignments();
       } else {
-        // User is not approved, stop loading.
         setLoading(false);
       }
-    } else {
-      // User is authenticated, but userData is not yet available.
-      // This can happen for a brief moment. We just keep showing the loader.
-      setLoading(true);
     }
   }, [user, userData, authLoading, router]);
 
@@ -90,8 +89,6 @@ export default function AssignmentsPage() {
   }
 
   if (!userData) {
-      // This state can happen briefly while userData is loading.
-      // A loader is already shown above, so we can return null or a minimal loader.
       return (
         <div className="flex justify-center items-center h-screen">
             <Loader2 className="w-8 h-8 animate-spin" />
@@ -114,7 +111,7 @@ export default function AssignmentsPage() {
   }
 
   const filteredAssignments = assignments.filter(
-    (assignment) => assignment.academicYear === userData.academicYear || userData.isAdmin
+    (assignment) => userData.isAdmin || assignment.academicYear === userData.academicYear
   );
 
   return (

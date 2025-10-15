@@ -222,9 +222,18 @@ export async function deleteDevelopmentField(fieldId: string) {
 // --- Assignments Service ---
 
 // Get all assignments
-export async function getAssignments(): Promise<Assignment[]> {
+export async function getAssignments(userData?: UserData | null): Promise<Assignment[]> {
     const assignmentsRef = collection(db, ASSIGNMENTS_COLLECTION);
-    const q = query(assignmentsRef, orderBy("createdAt", "desc"));
+    let q;
+
+    if (userData?.isAdmin) {
+        q = query(assignmentsRef, orderBy("createdAt", "desc"));
+    } else if (userData) {
+        q = query(assignmentsRef, where("academicYear", "==", userData.academicYear), orderBy("createdAt", "desc"));
+    } else {
+        return []; // Not authenticated, return empty
+    }
+    
     try {
         const querySnapshot = await getDocs(q);
         const assignments: Assignment[] = [];
@@ -244,6 +253,7 @@ export async function getAssignments(): Promise<Assignment[]> {
     }
 }
 
+
 // Add a new assignment
 export async function addAssignment(assignment: Omit<Assignment, 'id' | 'createdAt'>) {
     const assignmentRef = collection(db, ASSIGNMENTS_COLLECTION);
@@ -260,8 +270,7 @@ export async function addAssignment(assignment: Omit<Assignment, 'id' | 'created
 }
 
 // Update an existing assignment
-export async function updateAssignment(assignment: Assignment) {
-    if (!assignment.id) throw new Error("Assignment ID is required for update.");
+export async function updateAssignment(assignment: Omit<Assignment, 'id'> & { id: string }) {
     const docRef = doc(db, ASSIGNMENTS_COLLECTION, assignment.id);
     const { id, ...assignmentData } = assignment;
     return updateDoc(docRef, assignmentData).catch(serverError => {
