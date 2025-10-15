@@ -67,35 +67,33 @@ function NotificationsBell() {
                 </Button>
             </PopoverTrigger>
             <PopoverContent className="w-80" align="end">
-                <div className="grid gap-4">
-                    <div className="space-y-2">
-                        <h4 className="font-medium leading-none">الإشعارات</h4>
-                        <p className="text-sm text-muted-foreground">
-                            آخر التحديثات للمحاضرات والتكليفات.
-                        </p>
-                    </div>
-                    <div className="grid gap-2 max-h-96 overflow-y-auto">
-                        {notifications.length > 0 ? (
-                            notifications.map((notification) => (
-                                <Link
-                                    key={notification.id}
-                                    href={notification.href}
-                                    className="-m-3 flex items-start rounded-lg p-3 transition-all hover:bg-accent"
-                                    onClick={() => handleOpenChange(false)}
-                                >
-                                    {!notification.isRead && <div className="h-2 w-2 rounded-full bg-primary mt-1.5 ml-3 shrink-0" />}
-                                    <div className="space-y-1 overflow-hidden">
-                                        <p className="text-sm font-medium leading-none truncate">{notification.title}</p>
-                                        <p className="text-xs text-muted-foreground">
-                                           {notification.createdAt ? formatDistanceToNow(notification.createdAt, { addSuffix: true, locale: ar }) : 'الآن...'}
-                                        </p>
-                                    </div>
-                                </Link>
-                            ))
-                        ) : (
-                            <p className="text-sm text-muted-foreground text-center py-4">لا توجد إشعارات جديدة.</p>
-                        )}
-                    </div>
+                <div className="space-y-2 p-4 pb-0">
+                    <h4 className="font-medium leading-none">الإشعارات</h4>
+                    <p className="text-sm text-muted-foreground">
+                        آخر التحديثات للمحاضرات والتكليفات.
+                    </p>
+                </div>
+                <div className="grid gap-1 max-h-96 overflow-y-auto p-2">
+                    {notifications.length > 0 ? (
+                        notifications.map((notification) => (
+                            <Link
+                                key={notification.id}
+                                href={notification.href}
+                                className="flex items-start rounded-lg p-3 transition-all hover:bg-secondary"
+                                onClick={() => handleOpenChange(false)}
+                            >
+                                {!notification.isRead && <div className="h-2 w-2 rounded-full bg-primary mt-1.5 ml-3 shrink-0" />}
+                                <div className="space-y-1 overflow-hidden">
+                                    <p className="text-sm font-medium leading-none truncate">{notification.title}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                       {notification.createdAt ? formatDistanceToNow(notification.createdAt, { addSuffix: true, locale: ar }) : 'الآن...'}
+                                    </p>
+                                </div>
+                            </Link>
+                        ))
+                    ) : (
+                        <p className="text-sm text-muted-foreground text-center py-4">لا توجد إشعارات جديدة.</p>
+                    )}
                 </div>
             </PopoverContent>
         </Popover>
