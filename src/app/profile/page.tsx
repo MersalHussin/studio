@@ -76,7 +76,7 @@ export default function ProfilePage() {
             <CardContent className="p-6 flex flex-col items-center text-center">
               <div className="relative group">
                 <Avatar className="w-24 h-24">
-                    <AvatarImage src={user.photoURL || `https://api.dicebear.com/7.x/initials/svg?seed=${userData.name}`} alt={userData.name} />
+                    <AvatarImage src={user.photoURL || `https://api.dicebear.com/7.x/initials/svg?seed=${userData.displayName}`} alt={userData.displayName} />
                     <AvatarFallback><UserIcon /></AvatarFallback>
                 </Avatar>
                  {isUpdating ? (
@@ -91,7 +91,7 @@ export default function ProfilePage() {
               </div>
               
               <div className="text-center mt-4">
-                <h2 className="text-2xl font-bold">{userData.name}</h2>
+                <h2 className="text-2xl font-bold">{userData.displayName}</h2>
                 <p className="text-lg text-muted-foreground">{userData.academicYear}</p>
                 <p className="text-sm text-muted-foreground mt-2">{user.email}</p>
               </div>
@@ -143,3 +143,4 @@ export default function ProfilePage() {
     </div>
   );
 }
+
