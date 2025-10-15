@@ -43,19 +43,19 @@ export default function AssignmentsPage() {
   const router = useRouter();
 
   useEffect(() => {
-    // If auth is still loading, do nothing.
-    if (authLoading) {
+    // While auth is loading, or if there is no user yet, keep showing the loader.
+    if (authLoading || !user) {
       setLoading(true);
       return;
     }
 
-    // If auth is done and there's no user, redirect to login.
+    // If there is no user, redirect to login. This is a failsafe.
     if (!user) {
       router.push('/login');
       return;
     }
-
-    // If we have user data, decide what to do.
+    
+    // If we have user data, we can proceed.
     if (userData) {
       if (userData.isApproved || userData.isAdmin) {
         const fetchAssignments = async () => {
@@ -75,9 +75,9 @@ export default function AssignmentsPage() {
         setLoading(false);
       }
     } else {
-        // This case can happen if user exists but userData is not yet loaded.
-        // We wait for userData to be populated by the AuthProvider.
-        // The loader is already active.
+      // User is authenticated, but userData is not yet available.
+      // This can happen for a brief moment. We just keep showing the loader.
+      setLoading(true);
     }
   }, [user, userData, authLoading, router]);
 
