@@ -3,21 +3,48 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Rules for user profiles
-    match /users/{userId} {
-      // Any authenticated user can create their own user document
-      allow create: if request.auth != null;
-      // Users can only read and update their own document
-      allow read, update: if request.auth != null && request.auth.uid == userId;
+    // Helper function to check if a user is an admin
+    function isAdmin() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
 
-    // Rules for lecture groups
+    // Users Collection Rules
+    match /users/{userId} {
+      // Allow users to read their own data
+      allow read: if request.auth != null && request.auth.uid == userId;
+      // Allow admins to read any user's data
+      allow read: if isAdmin();
+      // Allow users to update their own academicYear and photoURL
+      allow update: if request.auth != null && request.auth.uid == userId
+                    && request.resource.data.keys().hasAll(['academicYear', 'photoURL']);
+      // Allow admins to update the isApproved status of any user
+      allow update: if isAdmin() && request.resource.data.keys().has('isApproved');
+      // Allow users to be created
+      allow create: if request.auth != null;
+    }
+
+    // Lecture Groups Collection Rules
     match /lectureGroups/{groupId} {
-      // Any authenticated user can read the lecture groups and lectures
-      allow get, list: if request.auth != null;
-      
-      // Only admins can create, update, or delete lecture groups
-      allow create, update, delete: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+      // Allow any authenticated user to read lecture groups
+      allow read: if request.auth != null;
+      // Only allow admins to write, update, or delete lecture groups
+      allow write, update, delete: if isAdmin();
+    }
+
+    // Development Fields Collection Rules
+    match /developmentFields/{fieldId} {
+      // Allow any user (even unauthenticated) to read development fields
+      allow read: if true;
+       // Only allow admins to write, update, or delete development fields
+      allow write, update, delete: if isAdmin();
+    }
+    
+    // Assignments Collection Rules
+    match /assignments/{assignmentId} {
+      // Allow any authenticated user to read assignments
+      allow read: if request.auth != null;
+      // Only allow admins to create, update, or delete assignments
+      allow create, update, delete: if isAdmin();
     }
   }
 }
