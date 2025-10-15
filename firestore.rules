@@ -1,35 +1,35 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Users can read their own profile and write to it.
+    // Allow users to read their own user data document.
+    // Allow admins to read/update any user document.
     match /users/{userId} {
-      allow read;
-      allow write: if request.auth.uid == userId;
+      allow read: if request.auth != null && (request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true);
+      allow update: if request.auth != null && (request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true);
+      allow create: if request.auth != null;
+      allow list: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
-
-    // Authenticated users can read lecture groups, admins can write.
+    
+    // Allow any authenticated user to read lecture groups.
+    // Only admins can write to lecture groups.
     match /lectureGroups/{groupId} {
       allow read: if request.auth != null;
-      allow write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+      allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
 
-    // Authenticated users can read development fields, admins can write.
+    // Allow any authenticated user to read development fields.
+    // Only admins can write to development fields.
     match /developmentFields/{fieldId} {
       allow read: if request.auth != null;
-      allow write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+      allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
 
-    // Assignments can be written by admins.
-    // They can be read by admins without restriction, and by authenticated, approved users.
+    // Allow authenticated users to read assignments.
+    // Only admins can write to assignments.
     match /assignments/{assignmentId} {
-      allow write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
-
-      // Admins can list all assignments. Regular users cannot list all.
-      allow list: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
-      
-      // An authenticated and approved user can read an assignment document.
-      // The frontend will filter which ones they should see based on academicYear.
-      allow get: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isApproved == true;
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
   }
 }
