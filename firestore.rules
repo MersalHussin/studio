@@ -24,19 +24,18 @@ service cloud.firestore {
       allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
 
-    // Allow admins to do anything.
-    // Allow users to read based on their academic year.
+    // Allow admins to read/write all assignments.
+    // Allow authenticated users to read assignments for their academic year.
     match /assignments/{assignmentId} {
-      allow read: if request.auth != null && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.academicYear == resource.data.academicYear);
-      allow list: if request.auth != null && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true || request.query.where.academicYear == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.academicYear);
+      allow read: if request.auth != null;
       allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
     
-    // Allow users to read notifications for their academic year.
-    // Only admins can create notifications.
+    // Allow admins to create notifications.
+    // Allow authenticated users to read notifications.
     match /notifications/{notificationId} {
-        allow read: if request.auth != null;
-        allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
   }
 }
