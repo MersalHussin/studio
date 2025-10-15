@@ -44,38 +44,48 @@ export default function AssignmentsPage() {
 
   useEffect(() => {
     if (authLoading) {
-      return; // Wait until auth state is determined
+      return; 
     }
     if (!user) {
       router.push('/login');
       return;
     }
-    // Only fetch assignments if the user is approved
-    if (userData && (userData.isApproved || userData.isAdmin)) {
-      const fetchAssignments = async () => {
-        setLoading(true);
-        try {
-          const allAssignments = await getAssignments();
-          setAssignments(allAssignments);
-        } catch (error) {
-          console.error("Failed to fetch assignments:", error);
-        } finally {
-          setLoading(false);
+    if (userData) {
+        if (userData.isApproved || userData.isAdmin) {
+            const fetchAssignments = async () => {
+                setLoading(true);
+                try {
+                    const allAssignments = await getAssignments();
+                    setAssignments(allAssignments);
+                } catch (error) {
+                    console.error("Failed to fetch assignments:", error);
+                } finally {
+                    setLoading(false);
+                }
+            };
+            fetchAssignments();
+        } else {
+            setLoading(false);
         }
-      };
-      fetchAssignments();
-    } else {
-        // If user is not approved, no need to fetch, just stop loading.
-        setLoading(false);
     }
   }, [user, userData, authLoading, router]);
 
-  if (authLoading || loading || !userData) {
+  if (authLoading || loading) {
     return (
       <div className="flex justify-center items-center h-screen">
         <Loader2 className="w-8 h-8 animate-spin" />
       </div>
     );
+  }
+
+  if (!userData) {
+      // This state can happen briefly while userData is loading.
+      // A loader is already shown above, so we can return null or a minimal loader.
+      return (
+        <div className="flex justify-center items-center h-screen">
+            <Loader2 className="w-8 h-8 animate-spin" />
+        </div>
+      );
   }
 
   if (!userData.isApproved && !userData.isAdmin) {
