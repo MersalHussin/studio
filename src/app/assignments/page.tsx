@@ -43,30 +43,41 @@ export default function AssignmentsPage() {
   const router = useRouter();
 
   useEffect(() => {
+    // If auth is still loading, do nothing.
     if (authLoading) {
-      return; 
+      setLoading(true);
+      return;
     }
+
+    // If auth is done and there's no user, redirect to login.
     if (!user) {
       router.push('/login');
       return;
     }
+
+    // If we have user data, decide what to do.
     if (userData) {
-        if (userData.isApproved || userData.isAdmin) {
-            const fetchAssignments = async () => {
-                setLoading(true);
-                try {
-                    const allAssignments = await getAssignments();
-                    setAssignments(allAssignments);
-                } catch (error) {
-                    console.error("Failed to fetch assignments:", error);
-                } finally {
-                    setLoading(false);
-                }
-            };
-            fetchAssignments();
-        } else {
+      if (userData.isApproved || userData.isAdmin) {
+        const fetchAssignments = async () => {
+          setLoading(true);
+          try {
+            const allAssignments = await getAssignments();
+            setAssignments(allAssignments);
+          } catch (error) {
+            console.error("Failed to fetch assignments:", error);
+          } finally {
             setLoading(false);
-        }
+          }
+        };
+        fetchAssignments();
+      } else {
+        // User is not approved, stop loading.
+        setLoading(false);
+      }
+    } else {
+        // This case can happen if user exists but userData is not yet loaded.
+        // We wait for userData to be populated by the AuthProvider.
+        // The loader is already active.
     }
   }, [user, userData, authLoading, router]);
 
