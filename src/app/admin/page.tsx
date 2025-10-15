@@ -19,7 +19,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogClose
+  DialogClose,
+  DialogFooter
 } from "@/components/ui/dialog";
 import {
     Accordion,
@@ -637,14 +638,19 @@ function AssignmentForm({ assignment, onSave, closeDialog }: { assignment?: Assi
 
     async function onSubmit(values: z.infer<typeof assignmentSchema>) {
         try {
+            const assignmentData = {
+                ...values,
+                deadline: values.deadline,
+            };
+
             if (assignment?.id) {
-                await updateAssignment({ ...values, id: assignment.id, createdAt: assignment.createdAt });
+                await updateAssignment({ ...assignmentData, id: assignment.id, createdAt: assignment.createdAt });
                 toast({ title: "تم تحديث التكليف بنجاح!" });
             } else {
-                await addAssignment(values);
+                await addAssignment(assignmentData);
                 toast({ title: "تم إضافة التكليف بنجاح!" });
             }
-            onSave({ ...values, id: assignment?.id || '', createdAt: assignment?.createdAt || new Date(), deadline: values.deadline });
+            onSave({ ...assignmentData, id: assignment?.id || '', createdAt: assignment?.createdAt || new Date() });
             closeDialog();
         } catch (error) {
             console.error("Error saving assignment", error);
@@ -783,7 +789,7 @@ function AssignmentsManagement({ assignments, fetchAndSetAssignments, onEdit }: 
                                     <TableCell>{assignment.academicYear}</TableCell>
                                     <TableCell>{assignment.assignmentType}</TableCell>
                                     <TableCell>{assignment.createdAt ? format(assignment.createdAt.toDate(), 'yyyy/MM/dd') : 'غير محدد'}</TableCell>
-                                    <TableCell>{assignment.deadline ? format(assignment.deadline.toDate(), 'yyyy/MM/dd') : 'غير محدد'}</TableCell>
+                                    <TableCell>{assignment.deadline ? format(assignment.deadline, 'yyyy/MM/dd') : 'غير محدد'}</TableCell>
                                     <TableCell><div className="flex gap-2">
                                         <Button variant="ghost" size="icon" onClick={() => onEdit(assignment)}><Edit className="h-4 w-4" /></Button>
                                         <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => assignment.id && handleDelete(assignment.id)}><Trash2 className="h-4 w-4" /></Button>
@@ -880,7 +886,10 @@ export default function AdminPage() {
   
   const handleLectureSave = () => fetchAndSetLectureGroups();
   const handleDevSave = () => fetchAndSetDevFields();
-  const handleAssignmentSave = () => fetchAndSetAssignments();
+  const handleAssignmentSave = () => {
+    fetchAndSetAssignments();
+    setIsAssignmentDialogOpen(false);
+  };
 
   const handleEditLecture = (group: LectureGroup | null) => {
     setSelectedGroup(group);

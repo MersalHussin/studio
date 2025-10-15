@@ -75,5 +75,5 @@ export type Assignment = {
     academicYear: AcademicYear;
     assignmentType: AssignmentType;
     createdAt: any; // Firestore Timestamp
-    deadline: any; // Firestore Timestamp
+    deadline: Date; // Changed to Date
 };

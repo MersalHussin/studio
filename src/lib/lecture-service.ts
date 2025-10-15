@@ -226,19 +226,28 @@ export async function getAssignments(userData?: UserData | null): Promise<Assign
     const assignmentsRef = collection(db, ASSIGNMENTS_COLLECTION);
     let q;
 
+    // We only query if we have the user data.
     if (userData?.isAdmin) {
         q = query(assignmentsRef, orderBy("createdAt", "desc"));
     } else if (userData) {
         q = query(assignmentsRef, where("academicYear", "==", userData.academicYear), orderBy("createdAt", "desc"));
     } else {
-        return []; // Not authenticated, return empty
+        // If there's no user data, don't query.
+        return [];
     }
     
     try {
         const querySnapshot = await getDocs(q);
         const assignments: Assignment[] = [];
         querySnapshot.forEach((doc) => {
-            assignments.push({ id: doc.id, ...doc.data() } as Assignment);
+            const data = doc.data();
+            assignments.push({ 
+                id: doc.id, 
+                ...data,
+                // Ensure deadline and createdAt are converted to Date objects
+                deadline: data.deadline?.toDate(),
+                createdAt: data.createdAt?.toDate(),
+            } as Assignment);
         });
         return assignments;
     } catch (serverError) {
@@ -247,8 +256,6 @@ export async function getAssignments(userData?: UserData | null): Promise<Assign
             operation: 'list',
         });
         errorEmitter.emit('permission-error', permissionError);
-        // Instead of re-throwing, which crashes the app, return empty array.
-        // The error is already emitted and will be shown as a toast in dev mode.
         return [];
     }
 }

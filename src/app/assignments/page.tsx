@@ -11,9 +11,11 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { format } from 'date-fns';
 import { useRouter } from 'next/navigation';
+import { cn } from '@/lib/utils';
+
 
 function AssignmentCard({ assignment }: { assignment: Assignment }) {
-  const isPastDeadline = assignment.deadline && new Date() > assignment.deadline.toDate();
+  const isPastDeadline = assignment.deadline && new Date() > assignment.deadline;
   
   return (
     <Card className={cn(isPastDeadline && "opacity-60")}>
@@ -34,7 +36,7 @@ function AssignmentCard({ assignment }: { assignment: Assignment }) {
           <CalendarClock className="w-3 h-3" />
           <span>موعد التسليم:</span>
           <span className={cn("font-medium", isPastDeadline ? "text-destructive" : "text-primary")}>
-            {assignment.deadline ? format(assignment.deadline.toDate(), 'yyyy/MM/dd') : 'غير محدد'}
+            {assignment.deadline ? format(assignment.deadline, 'yyyy/MM/dd') : 'غير محدد'}
           </span>
         </p>
         <p className="text-xs text-muted-foreground">
@@ -66,7 +68,10 @@ export default function AssignmentsPage() {
           setLoading(true);
           try {
             const allAssignments = await getAssignments();
-            setAssignments(allAssignments);
+            const userAssignments = allAssignments.filter(
+                (assignment) => userData.isAdmin || assignment.academicYear === userData.academicYear
+            ).map(a => ({...a, deadline: a.deadline.toDate()}));
+            setAssignments(userAssignments);
           } catch (error) {
             console.error("Failed to fetch assignments:", error);
           } finally {
@@ -80,21 +85,23 @@ export default function AssignmentsPage() {
     }
   }, [user, userData, authLoading, router]);
 
-  if (authLoading || loading) {
+  if (authLoading || (!userData && !loading)) {
     return (
       <div className="flex justify-center items-center h-screen">
         <Loader2 className="w-8 h-8 animate-spin" />
       </div>
     );
   }
-
+  
   if (!userData) {
-      return (
-        <div className="flex justify-center items-center h-screen">
-            <Loader2 className="w-8 h-8 animate-spin" />
-        </div>
-      );
-  }
+    // This state can be hit briefly while userData is loading.
+    return (
+      <div className="flex justify-center items-center h-screen">
+          <Loader2 className="w-8 h-8 animate-spin" />
+      </div>
+    );
+}
+
 
   if (!userData.isApproved && !userData.isAdmin) {
     return (
@@ -110,10 +117,6 @@ export default function AssignmentsPage() {
     )
   }
 
-  const filteredAssignments = assignments.filter(
-    (assignment) => userData.isAdmin || assignment.academicYear === userData.academicYear
-  );
-
   return (
     <div className="container mx-auto px-4 py-12">
       <div className="text-center mb-12">
@@ -127,9 +130,9 @@ export default function AssignmentsPage() {
         <div className="flex justify-center items-center h-48">
           <Loader2 className="w-8 h-8 animate-spin" />
         </div>
-      ) : filteredAssignments.length > 0 ? (
+      ) : assignments.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredAssignments.map((assignment) => (
+          {assignments.map((assignment) => (
             <AssignmentCard key={assignment.id} assignment={assignment} />
           ))}
         </div>
