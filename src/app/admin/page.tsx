@@ -787,10 +787,8 @@ export default function AdminPage() {
   }
 
   const fetchAndSetAssignments = async () => {
-    if (userData?.isAdmin) {
       const assignmentsData = await getAssignments();
       setAssignments(assignmentsData);
-    }
   }
 
   useEffect(() => {
@@ -798,27 +796,28 @@ export default function AdminPage() {
       return;
     }
 
-    if (!user || !userData) {
-      toast({ title: "غير مصرح لك بالدخول", variant: "destructive" });
+    if (!user) {
       router.push('/');
       return;
     }
-
-    if(userData.isAdmin) {
-      setLoadingData(true);
-      Promise.all([
-        fetchAndSetLectureGroups(),
-        fetchAndSetDevFields(),
-        fetchAndSetAssignments(),
-      ]).finally(() => setLoadingData(false));
-    } else {
-        toast({ title: "غير مصرح لك بالدخول", variant: "destructive" });
-        router.push('/');
+    
+    if (userData) {
+        if(userData.isAdmin) {
+            setLoadingData(true);
+            Promise.all([
+                fetchAndSetLectureGroups(),
+                fetchAndSetDevFields(),
+                fetchAndSetAssignments(),
+            ]).finally(() => setLoadingData(false));
+        } else {
+            toast({ title: "غير مصرح لك بالدخول", variant: "destructive" });
+            router.push('/');
+        }
     }
 
   }, [user, userData, authLoading, router, toast]);
 
-  if (authLoading || !userData || loadingData) {
+  if (authLoading || !user || !userData || loadingData) {
     return (
       <div className="flex justify-center items-center h-screen">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -827,6 +826,8 @@ export default function AdminPage() {
   }
 
   if (!userData.isAdmin) {
+    toast({ title: "غير مصرح لك بالدخول", variant: "destructive" });
+    router.push('/');
     return null; // or a redirect component
   }
   

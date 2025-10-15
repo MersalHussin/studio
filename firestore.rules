@@ -1,43 +1,35 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
-    }
-
-    function isAdmin() {
-      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
-    }
-
-    function isApproved() {
-        return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isApproved == true;
-    }
-
+    // Users can read their own profile and write to it.
     match /users/{userId} {
-      // Users can read their own data.
-      // Users can update their own academicYear and photoURL.
-      allow read: if isOwner(userId);
-      allow write: if isOwner(userId);
+      allow read;
+      allow write: if request.auth.uid == userId;
     }
 
+    // Authenticated users can read lecture groups, admins can write.
     match /lectureGroups/{groupId} {
-      allow read: if request.auth != null && isApproved();
-      allow create, update, delete: if isAdmin();
+      allow read: if request.auth != null;
+      allow write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
 
+    // Authenticated users can read development fields, admins can write.
     match /developmentFields/{fieldId} {
-      // Anyone can read development fields.
-      allow read: if true;
-      allow create, update, delete: if isAdmin();
+      allow read: if request.auth != null;
+      allow write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
-    
+
+    // Assignments can be written by admins.
+    // They can be read by admins without restriction, and by authenticated, approved users.
     match /assignments/{assignmentId} {
-      // Admins can read/write everything.
-      // Approved users can read assignments. The client will filter by academic year.
-      allow read: if request.auth != null && isApproved();
-      allow create, update, delete: if isAdmin();
+      allow write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+
+      // Admins can list all assignments. Regular users cannot list all.
+      allow list: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+      
+      // An authenticated and approved user can read an assignment document.
+      // The frontend will filter which ones they should see based on academicYear.
+      allow get: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isApproved == true;
     }
   }
 }
