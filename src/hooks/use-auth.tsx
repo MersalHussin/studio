@@ -5,6 +5,7 @@ import { auth, db } from '@/lib/firebase';
 import { doc, setDoc, getDoc, onSnapshot, updateDoc as firestoreUpdateDoc } from 'firebase/firestore';
 import type { UserData } from '@/lib/types';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
+import { Loader2 } from 'lucide-react';
 
 
 interface UserContextType {
@@ -32,35 +33,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 setLoading(false);
             }
         });
+
         return () => unsubscribeAuth();
     }, []);
 
     useEffect(() => {
-        if (!user) {
-            // If there's no user, we are not loading user data, so we can set loading to false.
-            // This case is also handled in onAuthStateChanged, but it's good to have it here for clarity.
-            if(loading) setLoading(false);
-            return;
-        }
-
-        // We have a user, now we fetch their data.
-        const userDocRef = doc(db, 'users', user.uid);
-        const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
-            if (doc.exists()) {
-                setUserData(doc.data() as UserData);
-            } else {
-                // This case might happen if user exists in Auth but not in Firestore.
-                // We should handle it gracefully.
+        if (user) {
+            const userDocRef = doc(db, 'users', user.uid);
+            const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
+                if (doc.exists()) {
+                    setUserData(doc.data() as UserData);
+                } else {
+                    setUserData(null);
+                }
+                setLoading(false);
+            }, (error) => {
+                console.error("Firestore snapshot error:", error);
                 setUserData(null);
-            }
-            setLoading(false);
-        }, (error) => {
-            console.error("Firestore snapshot error:", error);
-            setUserData(null);
-            setLoading(false);
-        });
+                setLoading(false);
+            });
 
-        return () => unsubscribeFirestore();
+            return () => unsubscribeFirestore();
+        }
     }, [user]);
 
     const login = (email: string, pass: string) => {
@@ -119,7 +113,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return (
         <AuthContext.Provider value={{ user, userData, loading, login, register, logout, updateUserPhoto }}>
             <FirebaseErrorListener />
-            {!loading && children}
+            {loading ? (
+                <div className="flex justify-center items-center h-screen">
+                    <Loader2 className="h-8 w-8 animate-spin" />
+                </div>
+            ) : (
+                children
+            )}
         </AuthContext.Provider>
     );
 };
