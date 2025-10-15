@@ -40,7 +40,7 @@ function AssignmentCard({ assignment }: { assignment: Assignment }) {
           </span>
         </p>
         <p className="text-xs text-muted-foreground">
-          تاريخ النشر: {assignment.createdAt ? format(assignment.createdAt.toDate(), 'yyyy/MM/dd') : 'غير محدد'}
+          تاريخ النشر: {assignment.createdAt ? format(assignment.createdAt, 'yyyy/MM/dd') : 'غير محدد'}
         </p>
       </CardFooter>
     </Card>
@@ -67,10 +67,7 @@ export default function AssignmentsPage() {
         const fetchAssignments = async () => {
           setLoading(true);
           try {
-            const allAssignments = await getAssignments();
-            const userAssignments = allAssignments.filter(
-                (assignment) => userData.isAdmin || assignment.academicYear === userData.academicYear
-            ).map(a => ({...a, deadline: a.deadline.toDate()}));
+            const userAssignments = await getAssignments(userData);
             setAssignments(userAssignments);
           } catch (error) {
             console.error("Failed to fetch assignments:", error);

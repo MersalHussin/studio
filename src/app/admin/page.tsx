@@ -633,7 +633,7 @@ function AssignmentForm({ assignment, onSave, closeDialog }: { assignment?: Assi
     const { toast } = useToast();
     const form = useForm<z.infer<typeof assignmentSchema>>({
         resolver: zodResolver(assignmentSchema),
-        defaultValues: assignment ? { ...assignment, deadline: assignment.deadline.toDate() } : { title: "", description: "", academicYear: "الأولى", assignmentType: "مكتوب", deadline: new Date() },
+        defaultValues: assignment ? { ...assignment, deadline: assignment.deadline } : { title: "", description: "", academicYear: "الأولى", assignmentType: "مكتوب", deadline: new Date() },
     });
 
     async function onSubmit(values: z.infer<typeof assignmentSchema>) {
@@ -788,7 +788,7 @@ function AssignmentsManagement({ assignments, fetchAndSetAssignments, onEdit }: 
                                     <TableCell className="font-medium">{assignment.title}</TableCell>
                                     <TableCell>{assignment.academicYear}</TableCell>
                                     <TableCell>{assignment.assignmentType}</TableCell>
-                                    <TableCell>{assignment.createdAt ? format(assignment.createdAt.toDate(), 'yyyy/MM/dd') : 'غير محدد'}</TableCell>
+                                    <TableCell>{assignment.createdAt ? format(assignment.createdAt, 'yyyy/MM/dd') : 'غير محدد'}</TableCell>
                                     <TableCell>{assignment.deadline ? format(assignment.deadline, 'yyyy/MM/dd') : 'غير محدد'}</TableCell>
                                     <TableCell><div className="flex gap-2">
                                         <Button variant="ghost" size="icon" onClick={() => onEdit(assignment)}><Edit className="h-4 w-4" /></Button>
@@ -836,7 +836,7 @@ export default function AdminPage() {
   }
 
   const fetchAndSetAssignments = async () => {
-      const assignmentsData = await getAssignments();
+      const assignmentsData = await getAssignments(userData);
       setAssignments(assignmentsData);
   }
 
