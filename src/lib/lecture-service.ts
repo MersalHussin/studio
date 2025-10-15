@@ -238,7 +238,9 @@ export async function getAssignments(): Promise<Assignment[]> {
             operation: 'list',
         });
         errorEmitter.emit('permission-error', permissionError);
-        throw serverError;
+        // Instead of re-throwing, which crashes the app, return empty array.
+        // The error is already emitted and will be shown as a toast in dev mode.
+        return [];
     }
 }
 
