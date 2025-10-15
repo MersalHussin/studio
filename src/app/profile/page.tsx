@@ -93,9 +93,8 @@ export default function ProfilePage() {
               <div className="text-center mt-4">
                 <h2 className="text-2xl font-bold">{userData.name}</h2>
                 <p className="text-lg text-muted-foreground">{userData.academicYear}</p>
+                <p className="text-sm text-muted-foreground mt-2">{user.email}</p>
               </div>
-
-              <p className="text-sm text-muted-foreground mt-4">{user.email}</p>
 
               <div className="flex gap-2 my-4">
                 <Button size="sm" variant="outline" onClick={() => handleAvatarChange(boyAvatarUrl)} disabled={isUpdating}>
