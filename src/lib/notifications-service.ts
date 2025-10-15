@@ -29,10 +29,10 @@ export async function addNotification(notification: Omit<Notification, 'id' | 'c
 // Get notifications for a user in real-time
 export function getNotifications(userData: UserData, callback: (notifications: Notification[]) => void): () => void {
     const notificationsRef = collection(db, NOTIFICATIONS_COLLECTION);
+    // Simplified query to avoid composite index requirement issues with security rules
     const q = query(
         notificationsRef, 
-        where("academicYear", "==", userData.academicYear), 
-        orderBy("createdAt", "desc")
+        where("academicYear", "==", userData.academicYear)
     );
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
@@ -45,6 +45,8 @@ export function getNotifications(userData: UserData, callback: (notifications: N
                 createdAt: data.createdAt?.toDate(),
             } as Notification);
         });
+        // Sort by date on the client side
+        notifications.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
         callback(notifications);
     }, (serverError) => {
         const permissionError = new FirestorePermissionError({
