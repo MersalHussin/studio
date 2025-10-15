@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
+import { useState } from "react";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "البريد الإلكتروني غير صالح." }),
@@ -21,7 +22,8 @@ const loginSchema = z.object({
 export default function LoginPage() {
     const { toast } = useToast();
     const router = useRouter();
-    const { login, loading } = useAuth();
+    const { login } = useAuth();
+    const [loading, setLoading] = useState(false);
 
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -32,6 +34,7 @@ export default function LoginPage() {
   });
 
   async function onSubmit(values: z.infer<typeof loginSchema>) {
+    setLoading(true);
     try {
       await login(values.email, values.password);
       toast({
@@ -44,8 +47,10 @@ export default function LoginPage() {
             title: "فشل تسجيل الدخول",
             description: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
             variant: "destructive"
-        })
+        });
+        setLoading(false); // Reset loading on error
     }
+    // No need to set loading to false on success, as the user is redirected.
   }
 
   return (

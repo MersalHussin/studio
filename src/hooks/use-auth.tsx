@@ -58,7 +58,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }, [user]);
 
     const login = (email: string, pass: string) => {
-        setLoading(true);
         return signInWithEmailAndPassword(auth, email, pass);
     };
 
@@ -106,7 +105,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     
 
     const logout = () => {
-        setLoading(true);
         return signOut(auth);
     };
 
