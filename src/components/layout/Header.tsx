@@ -66,8 +66,8 @@ function NotificationsBell() {
                     )}
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80" align="end">
-                <div className="space-y-2 p-4 pb-0">
+            <PopoverContent className="w-80 p-0" align="end">
+                <div className="space-y-2 p-4 pb-2">
                     <h4 className="font-medium leading-none">الإشعارات</h4>
                     <p className="text-sm text-muted-foreground">
                         آخر التحديثات للمحاضرات والتكليفات.
