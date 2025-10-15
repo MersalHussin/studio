@@ -86,7 +86,7 @@ function NotificationsBell() {
                                     <div className="space-y-1">
                                         <p className="text-sm font-medium leading-none">{notification.title}</p>
                                         <p className="text-xs text-muted-foreground">
-                                           {formatDistanceToNow(notification.createdAt, { addSuffix: true, locale: ar })}
+                                           {notification.createdAt ? formatDistanceToNow(notification.createdAt, { addSuffix: true, locale: ar }) : 'الآن...'}
                                         </p>
                                     </div>
                                 </Link>
