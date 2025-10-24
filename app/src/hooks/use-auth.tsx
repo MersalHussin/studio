@@ -7,7 +7,6 @@ import { doc, setDoc, onSnapshot, updateDoc as firestoreUpdateDoc, serverTimesta
 import type { UserData } from '@/lib/types';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 import { Loader2 } from 'lucide-react';
-import { Header } from '@/components/layout/Header';
 
 
 interface UserContextType {
@@ -119,7 +118,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return (
         <AuthContext.Provider value={value}>
             <FirebaseErrorListener />
-            <Header />
             {loading ? (
                 <div className="flex justify-center items-center h-screen">
                     <Loader2 className="h-8 w-8 animate-spin" />
