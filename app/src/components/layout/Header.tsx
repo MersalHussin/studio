@@ -47,12 +47,17 @@ function NotificationsBell() {
         setIsOpen(open);
         if (!open && unreadCount > 0) {
             // When closing the popover, mark all as read
-            await markNotificationsAsRead(user!.uid);
+            if (user) {
+                await markNotificationsAsRead(user.uid);
+            }
             setUnreadCount(0);
         }
     };
     
-    if (!userData) return null;
+    // Do not render this component if there is no user data
+    if (!userData) {
+        return null;
+    }
 
     return (
         <Popover open={isOpen} onOpenChange={handleOpenChange}>
@@ -163,7 +168,7 @@ export function Header() {
         </div>
         
         <div className="flex items-center gap-2 ms-auto">
-          {user ? (
+          {user && userData ? (
             <>
              <NotificationsBell />
              <DropdownMenu>

@@ -28,7 +28,7 @@ export async function addNotification(notification: Omit<Notification, 'id' | 'c
 
 // Get notifications for a user in real-time
 export function getNotifications(userData: UserData, callback: (notifications: Notification[]) => void): () => void {
-    // If userData is not available (e.g., user is logged out), return an empty function.
+    // If userData is not available (e.g., user is logged out or data is loading), return an empty function.
     if (!userData || !userData.academicYear) {
         return () => {};
     }
@@ -82,7 +82,7 @@ export async function markNotificationsAsRead(userId: string) {
     // For simplicity here, we're assuming a global "isRead" flag on the notification itself.
     // A better implementation would involve a subcollection on the user document.
     
-    // This function will mark ALL unread notifications as read.
-    // This is a simplification. A more robust system would be needed for a production app.
+    // This function is a placeholder and doesn't perform a write operation yet.
+    // A more robust system would be needed for a production app.
     console.log("Marking notifications as read for user:", userId);
 }
