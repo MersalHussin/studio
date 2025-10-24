@@ -18,7 +18,7 @@ export type UserData = {
     earnedBadges: string[];
     isAdmin: boolean;
     isApproved: boolean;
-    createdAt: Date; // User registration timestamp
+    createdAt?: Date; // Make createdAt optional to prevent crash on new user creation
 };
 
 export type User = {
@@ -76,6 +76,6 @@ export type Assignment = {
     description: string;
     academicYear: AcademicYearOrAll;
     assignmentType: AssignmentType;
-    createdAt: Date; 
+    createdAt?: Date; 
     deadline: Date;
 };

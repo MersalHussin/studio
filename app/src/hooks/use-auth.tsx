@@ -30,7 +30,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
             setUser(currentUser);
             if (currentUser) {
-                // User is signed in, set up a real-time listener for their data.
                 const userDocRef = doc(db, 'users', currentUser.uid);
                 const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
                     if (doc.exists()) {
@@ -44,10 +43,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                             earnedBadges: data.earnedBadges || [],
                             isAdmin: data.isAdmin || false,
                             isApproved: data.isApproved || false,
+                            // CRITICAL FIX: Safely handle timestamp conversion
                             createdAt: data.createdAt ? data.createdAt.toDate() : new Date(),
                         });
                     } else {
-                        // This can happen if the user doc is deleted but they are still authenticated
                         setUserData(null);
                     }
                     setLoading(false);
@@ -57,16 +56,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     setLoading(false);
                 });
 
-                // Return the cleanup function for the Firestore listener
                 return () => unsubscribeFirestore();
             } else {
-                // User is signed out, clear their data and stop loading.
                 setUserData(null);
                 setLoading(false);
             }
         });
 
-        // Return the main cleanup function for the auth listener
         return () => unsubscribe();
     }, []);
     
@@ -77,14 +73,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const register = async (email: string, pass: string, name: string, academicYear: string) => {
         const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
-        await updateProfile(userCredential.user, { displayName: name, photoURL: 'https://i.suar.me/81XmV/l' }); // Default to boy avatar
+        await updateProfile(userCredential.user, { displayName: name, photoURL: 'https://i.suar.me/81XmV/l' });
 
         const userDocData = {
             uid: userCredential.user.uid,
             displayName: name,
             email,
             academicYear,
-            photoURL: 'https://i.suar.me/81XmV/l', // Default to boy avatar
+            photoURL: 'https://i.suar.me/81XmV/l',
             earnedBadges: [],
             isAdmin: false,
             isApproved: false,
