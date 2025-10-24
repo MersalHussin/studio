@@ -28,21 +28,16 @@ export async function addNotification(notification: Omit<Notification, 'id' | 'c
 
 // Get notifications for a user in real-time
 export function getNotifications(userData: UserData, callback: (notifications: Notification[]) => void): () => void {
-    // If userData or registration date is not available, do not proceed.
-    // This is a critical guard to prevent crashes.
-    if (!userData || !userData.createdAt) {
-        callback([]); // Immediately return empty array
-        return () => {}; // Return an empty unsubscribe function
+    if (!userData) {
+        callback([]);
+        return () => {};
     }
 
     const notificationsRef = collection(db, NOTIFICATIONS_COLLECTION);
     
-    // This query is now compliant with security rules that might check the user's registration date.
-    // It requires a composite index on (academicYear, createdAt). This will be created automatically by Firebase on first query failure in dev mode.
     const q = query(
         notificationsRef,
         where("academicYear", "==", userData.academicYear),
-        where("createdAt", ">=", userData.createdAt),
         orderBy("createdAt", "desc")
     );
 
@@ -53,7 +48,7 @@ export function getNotifications(userData: UserData, callback: (notifications: N
             notifications.push({ 
                 id: doc.id, 
                 ...data,
-                createdAt: data.createdAt.toDate(), // createdAt is guaranteed to exist by the query
+                createdAt: data.createdAt.toDate(),
             } as Notification);
         });
         callback(notifications);

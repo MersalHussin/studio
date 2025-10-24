@@ -29,20 +29,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     useEffect(() => {
         const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
             setUser(currentUser);
-            
             if (currentUser) {
-                // User is signed in, set up a real-time listener for their data.
                 const userDocRef = doc(db, 'users', currentUser.uid);
                 const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
                     if (doc.exists()) {
                         const data = doc.data();
                         setUserData({
-                            ...data,
-                            // Safely convert timestamp to Date, if it exists
+                            uid: data.uid,
+                            displayName: data.displayName,
+                            email: data.email,
+                            photoURL: data.photoURL,
+                            academicYear: data.academicYear,
+                            earnedBadges: data.earnedBadges || [],
+                            isAdmin: data.isAdmin || false,
+                            isApproved: data.isApproved || false,
                             createdAt: data.createdAt ? data.createdAt.toDate() : undefined,
-                        } as UserData);
+                        });
                     } else {
-                        // This case can happen if the user doc is deleted but they are still authenticated
                         setUserData(null);
                     }
                     setLoading(false);
@@ -51,17 +54,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     setUserData(null);
                     setLoading(false);
                 });
-                
-                // Return the cleanup function for the Firestore listener
                 return () => unsubscribeFirestore();
             } else {
-                // User is signed out, clear their data and stop loading.
                 setUserData(null);
                 setLoading(false);
             }
         });
 
-        // Return the main cleanup function for the auth listener
         return () => unsubscribeAuth();
     }, []);
     

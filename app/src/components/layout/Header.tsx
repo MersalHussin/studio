@@ -33,7 +33,6 @@ function NotificationsBell() {
     const [isOpen, setIsOpen] = useState(false);
 
     useEffect(() => {
-        // Ensure both user and userData are fully loaded before fetching notifications
         if (user && userData) {
             const unsubscribe = getNotifications(userData, (newNotifications) => {
                 setNotifications(newNotifications);
@@ -46,19 +45,12 @@ function NotificationsBell() {
     const handleOpenChange = async (open: boolean) => {
         setIsOpen(open);
         if (!open && unreadCount > 0) {
-            // When closing the popover, mark all as read
             if (user) {
                 await markNotificationsAsRead(user.uid);
             }
         }
     };
     
-    // Do not render this component if there is no user data
-    // This is a crucial guard against running hooks with null data.
-    if (!userData) {
-        return null;
-    }
-
     return (
         <Popover open={isOpen} onOpenChange={handleOpenChange}>
             <PopoverTrigger asChild>
