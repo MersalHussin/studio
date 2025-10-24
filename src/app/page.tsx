@@ -41,7 +41,7 @@ export default function Home() {
               فارسي هب
             </h1>
             <p className="text-xl md:text-2xl text-muted-foreground mb-8">
-              المنصة الشاملة لطلاب اللغة الفارسية
+              منصة تعليمية متكاملة لطلاب قسم اللغة الفارسية، توفر وصولاً سهلاً للمحاضرات، الاختبارات، وموارد التطوير الذاتي.
             </p>
             <div className="flex justify-center md:justify-start gap-4">
               <Button asChild size="lg">
@@ -78,7 +78,7 @@ export default function Home() {
                   <div className="mx-auto bg-primary/10 rounded-full p-4 w-fit mb-4">
                     {feature.icon}
                   </div>
-                  <CardTitle>{feature.title}</CardTitle>
+                  <CardTitle className=''>{feature.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">{feature.description}</p>
