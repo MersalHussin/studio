@@ -29,7 +29,9 @@ export async function addNotification(notification: Omit<Notification, 'id' | 'c
 // Get notifications for a user in real-time
 export function getNotifications(userData: UserData, callback: (notifications: Notification[]) => void): () => void {
     // If userData or registration date is not available, do not proceed.
+    // This is a critical guard to prevent crashes.
     if (!userData || !userData.createdAt) {
+        callback([]); // Immediately return empty array
         return () => {}; // Return an empty unsubscribe function
     }
 
@@ -62,6 +64,7 @@ export function getNotifications(userData: UserData, callback: (notifications: N
         });
         errorEmitter.emit('permission-error', permissionError);
         console.error("Error fetching notifications:", serverError);
+        callback([]); // Return empty array on error
     });
 
     return unsubscribe;
