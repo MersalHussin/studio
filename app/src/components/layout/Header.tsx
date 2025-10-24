@@ -46,7 +46,7 @@ function NotificationsBell() {
         setIsOpen(open);
         if (!open && unreadCount > 0 && user) {
             // Get only the unread notification IDs to mark as read
-            const unreadIds = notifications.filter(n => !n.isRead).map(n => n.id);
+            const unreadIds = notifications.filter(n => !n.isRead).map(n => n.id).filter((id): id is string => !!id);
             if(unreadIds.length > 0) {
                await markNotificationsAsRead(user.uid, unreadIds);
             }

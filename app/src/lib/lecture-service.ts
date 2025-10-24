@@ -236,7 +236,7 @@ export async function getAssignments(userData?: UserData | null): Promise<Assign
     if (userData.isAdmin) {
         q = query(assignmentsRef, orderBy("createdAt", "desc"));
     } else {
-        q = query(assignmentsRef, where("academicYear", "==", userData.academicYear), orderBy("createdAt", "desc"));
+        q = query(assignmentsRef, where("academicYear", "in", ["الكل", userData.academicYear]), orderBy("createdAt", "desc"));
     }
     
     try {

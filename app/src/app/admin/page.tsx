@@ -39,7 +39,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { LectureGroup, UserData, DevelopmentField, RoadmapLink, Assignment, AssignmentType, Notification } from "@/lib/types";
+import { LectureGroup, UserData, DevelopmentField, RoadmapLink, Assignment, AssignmentType, Notification, AcademicYear } from "@/lib/types";
 import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical, FileQuestion, Users, CheckCircle, XCircle, Sparkles, PencilRuler, CalendarIcon, Bell } from "lucide-react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -827,6 +827,7 @@ function NotificationForm({ onSave, closeDialog }: { onSave: () => void, closeDi
             await addNotification({
                 ...values,
                 type: 'general', // All manual notifications are 'general'
+                academicYear: values.academicYear as AcademicYear,
             });
             toast({ title: "تم إرسال الإشعار بنجاح!" });
             onSave();
