@@ -5,3 +5,9 @@ runConfig:
   # Increase this value if you'd like to automatically spin up
   # more instances in response to increased traffic.
   maxInstances: 1
+servingBackend:
+  # This is the ID of the App Hosting backend that will handle all traffic.
+  # The ID is the same as your project ID.
+  id: "studio-5309214037-2c557"
+  # The region where your backend is located.
+  region: us-central1
