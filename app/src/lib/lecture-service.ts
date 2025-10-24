@@ -6,6 +6,7 @@ import type { Lecture, LectureGroup, UserData, DevelopmentField, Assignment, Not
 import { LECTURES as seedData, DEVELOPMENT_ROADMAPS as seedDevData } from './data';
 import { errorEmitter } from './error-emitter';
 import { FirestorePermissionError } from './errors';
+import { addNotification } from './notifications-service';
 
 const LECTURE_GROUPS_COLLECTION = 'lectureGroups';
 const USERS_COLLECTION = 'users';

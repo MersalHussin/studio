@@ -27,11 +27,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        setLoading(true);
         const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
-            setUser(currentUser);
             if (currentUser) {
                 const userDocRef = doc(db, 'users', currentUser.uid);
                 const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
+                    setUser(currentUser); // Set user only after we get firestore data
                     if (doc.exists()) {
                         const data = doc.data();
                         setUserData({
@@ -43,7 +44,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                             earnedBadges: data.earnedBadges || [],
                             isAdmin: data.isAdmin || false,
                             isApproved: data.isApproved || false,
-                            createdAt: data.createdAt ? data.createdAt.toDate() : undefined,
+                            createdAt: data.createdAt ? data.createdAt.toDate() : new Date(),
                         });
                     } else {
                         setUserData(null);
@@ -51,11 +52,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     setLoading(false);
                 }, (error) => {
                     console.error("Firestore snapshot error:", error);
+                    setUser(currentUser);
                     setUserData(null);
                     setLoading(false);
                 });
                 return () => unsubscribeFirestore();
             } else {
+                setUser(null);
                 setUserData(null);
                 setLoading(false);
             }
