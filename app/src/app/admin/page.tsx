@@ -39,8 +39,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { LectureGroup, UserData, DevelopmentField, RoadmapLink, Assignment, AssignmentType, Notification, AcademicYear } from "@/lib/types";
-import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical, FileQuestion, Users, CheckCircle, XCircle, Sparkles, PencilRuler, CalendarIcon, Bell } from "lucide-react";
+import { LectureGroup, UserData, DevelopmentField, RoadmapLink, Assignment, AssignmentType } from "@/lib/types";
+import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical, FileQuestion, Users, CheckCircle, XCircle, Sparkles, PencilRuler, CalendarIcon } from "lucide-react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -49,7 +49,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { addLectureGroup, deleteLectureGroup, getLectureGroups, updateLectureGroup, seedLectures, getUsers, updateUserApproval, getDevelopmentFields, addDevelopmentField, updateDevelopmentField, deleteDevelopmentField, seedDevelopmentRoadmaps, getAssignments, addAssignment, updateAssignment, deleteAssignment } from "@/lib/lecture-service";
-import { getAllNotifications, addNotification, deleteNotification } from "@/lib/notifications-service";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -102,12 +101,6 @@ const assignmentSchema = z.object({
     academicYear: z.string().min(1, "الفرقة الدراسية مطلوبة"),
     assignmentType: z.enum(['مكتوب', 'فيديو', 'نشاط'], { required_error: "نوع التكليف مطلوب"}),
     deadline: z.date({ required_error: "موعد التسليم مطلوب" }),
-});
-
-const notificationSchema = z.object({
-    title: z.string().min(1, "عنوان الإشعار مطلوب"),
-    href: z.string().min(1, "الرابط مطلوب (مثال: /lectures)"),
-    academicYear: z.string().min(1, "الفرقة الدراسية مطلوبة"),
 });
 
 
@@ -813,159 +806,6 @@ function AssignmentsManagement({ assignments, fetchAndSetAssignments, onEdit }: 
     );
 }
 
-// --- Notifications Management Components ---
-
-function NotificationForm({ onSave, closeDialog }: { onSave: () => void, closeDialog: () => void }) {
-    const { toast } = useToast();
-    const form = useForm<z.infer<typeof notificationSchema>>({
-        resolver: zodResolver(notificationSchema),
-        defaultValues: { title: "", href: "", academicYear: "الكل" },
-    });
-
-    async function onSubmit(values: z.infer<typeof notificationSchema>) {
-        try {
-            await addNotification({
-                ...values,
-                type: 'general', // All manual notifications are 'general'
-                academicYear: values.academicYear as AcademicYear,
-            });
-            toast({ title: "تم إرسال الإشعار بنجاح!" });
-            onSave();
-            closeDialog();
-        } catch (error) {
-            console.error("Error sending notification", error);
-            toast({ title: "حدث خطأ", description: "لم نتمكن من إرسال الإشعار.", variant: "destructive" });
-        }
-    }
-
-    return (
-        <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <DialogHeader>
-                    <DialogTitle>إرسال إشعار جديد</DialogTitle>
-                    <DialogDescription>أرسل إشعارًا للطلاب في فرقة دراسية معينة أو للجميع.</DialogDescription>
-                </DialogHeader>
-                <div className="p-4 space-y-4">
-                    <FormField control={form.control} name="title" render={({ field }) => (
-                        <FormItem><FormLabel>نص الإشعار</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="href" render={({ field }) => (
-                        <FormItem><FormLabel>الرابط عند الضغط</FormLabel><FormControl><Input {...field} placeholder="/lectures" /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="academicYear" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>الفرقة الدراسية المستهدفة</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                                <SelectContent>
-                                    <SelectItem value="الكل">الكل</SelectItem>
-                                    {ACADEMIC_YEARS.filter(y => y !== 'الكل').map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                </div>
-                <DialogFooter>
-                    <DialogClose asChild><Button type="button" variant="secondary">إلغاء</Button></DialogClose>
-                    <Button type="submit">إرسال</Button>
-                </DialogFooter>
-            </form>
-        </Form>
-    );
-}
-
-function NotificationsManagement() {
-    const [notifications, setNotifications] = useState<Notification[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [isFormOpen, setIsFormOpen] = useState(false);
-    const { toast } = useToast();
-
-    const fetchNotifications = async () => {
-        setLoading(true);
-        try {
-            const data = await getAllNotifications();
-            setNotifications(data);
-        } catch (error) {
-            console.error(error);
-            toast({ title: "خطأ في جلب الإشعارات", variant: "destructive" });
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchNotifications();
-    }, []);
-
-    const handleDelete = async (id: string) => {
-        if (!id) return;
-        if (confirm("هل أنت متأكد من رغبتك في حذف هذا الإشعار؟")) {
-            try {
-                await deleteNotification(id);
-                toast({ title: "تم الحذف", description: "تم حذف الإشعار بنجاح.", variant: "destructive" });
-                fetchNotifications();
-            } catch (error) {
-                toast({ title: "خطأ", description: "لم نتمكن من حذف الإشعار.", variant: "destructive" });
-            }
-        }
-    };
-
-    const handleSave = () => {
-        fetchNotifications();
-        setIsFormOpen(false);
-    }
-
-    return (
-        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-            <div className="flex justify-end items-center mb-4 gap-2">
-                <DialogTrigger asChild>
-                    <Button>
-                        <PlusCircle className="mr-2 h-4 w-4" /> إرسال إشعار
-                    </Button>
-                </DialogTrigger>
-            </div>
-            <div className="border rounded-lg">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>الإشعار</TableHead>
-                            <TableHead>الفرقة</TableHead>
-                            <TableHead>الرابط</TableHead>
-                            <TableHead>تاريخ الإرسال</TableHead>
-                            <TableHead>الإجراءات</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {loading ? (
-                            <TableRow><TableCell colSpan={5} className="text-center h-24"><Loader2 className="animate-spin mx-auto" /></TableCell></TableRow>
-                        ) : notifications.length > 0 ? (
-                            notifications.map((notification) => (
-                                <TableRow key={notification.id}>
-                                    <TableCell className="font-medium">{notification.title}</TableCell>
-                                    <TableCell>{notification.academicYear}</TableCell>
-                                    <TableCell>{notification.href}</TableCell>
-                                    <TableCell>{notification.createdAt ? format(notification.createdAt, 'yyyy/MM/dd') : 'N/A'}</TableCell>
-                                    <TableCell>
-                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => notification.id && handleDelete(notification.id)}>
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        ) : (
-                            <TableRow><TableCell colSpan={5} className="text-center h-24">لم يتم إرسال أي إشعارات بعد.</TableCell></TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
-            <DialogContent className="sm:max-w-xl">
-                <NotificationForm onSave={handleSave} closeDialog={() => setIsFormOpen(false)} />
-            </DialogContent>
-        </Dialog>
-    );
-}
-
 // --- Main Admin Page ---
 export default function AdminPage() {
   const [lectureGroups, setLectureGroups] = useState<LectureGroup[]>([]);
@@ -1103,12 +943,11 @@ export default function AdminPage() {
       </div>
       
       <Tabs defaultValue="lectures" className="w-full">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="lectures"><BookCopy className="ml-2 h-4 w-4" />إدارة المحاضرات</TabsTrigger>
               <TabsTrigger value="users"><Users className="ml-2 h-4 w-4" />إدارة المستخدمين</TabsTrigger>
               <TabsTrigger value="development"><Sparkles className="ml-2 h-4 w-4" />إدارة التطوير</TabsTrigger>
               <TabsTrigger value="assignments"><PencilRuler className="ml-2 h-4 w-4" />إدارة التكليفات</TabsTrigger>
-              <TabsTrigger value="notifications"><Bell className="ml-2 h-4 w-4" />إدارة الإشعارات</TabsTrigger>
           </TabsList>
           
           <Dialog open={isLectureDialogOpen} onOpenChange={setIsLectureDialogOpen}>
@@ -1155,12 +994,9 @@ export default function AdminPage() {
                 <AssignmentForm assignment={selectedAssignment} onSave={handleAssignmentSave} closeDialog={() => setIsAssignmentDialogOpen(false)} />
             </DialogContent>
           </Dialog>
-
-          <TabsContent value="notifications" className="mt-6">
-            <NotificationsManagement />
-          </TabsContent>
-
       </Tabs>
     </div>
   );
 }
+
+    

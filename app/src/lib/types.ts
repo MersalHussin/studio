@@ -80,17 +80,4 @@ export type Assignment = {
     deadline: Date;
 };
 
-// Types for Notifications
-export type NotificationType = 'lecture' | 'assignment' | 'general';
-
-export type Notification = {
-    id: string;
-    title: string;
-    type: NotificationType;
-    academicYear: AcademicYear;
-    href: string;
-    createdAt: Date;
-    isRead: boolean;
-    readBy?: string[]; // Array of user IDs who have read it
-};
-
+    
