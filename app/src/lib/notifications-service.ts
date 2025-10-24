@@ -1,5 +1,4 @@
 
-
 import { db } from './firebase';
 import { collection, addDoc, serverTimestamp, query, where, orderBy, onSnapshot, getDocs, writeBatch, doc, updateDoc, getDoc, deleteDoc } from 'firebase/firestore';
 import type { UserData } from './types';
@@ -34,5 +33,3 @@ export async function deleteNotification(notificationId: string) {
     // Disabled
     return Promise.resolve();
 }
-
-    

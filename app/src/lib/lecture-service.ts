@@ -1,5 +1,4 @@
 
-
 import { db } from './firebase';
 import { collection, getDocs, doc, getDoc, addDoc, updateDoc, deleteDoc, writeBatch, query, where, serverTimestamp, orderBy } from 'firebase/firestore';
 import type { Lecture, LectureGroup, UserData, DevelopmentField, Assignment } from './types';
@@ -339,5 +338,3 @@ export async function deleteAssignment(assignmentId: string) {
         throw serverError;
     });
 }
-
-    
