@@ -227,37 +227,69 @@ export async function deleteDevelopmentField(fieldId: string) {
 // Get all assignments
 export async function getAssignments(userData?: UserData | null): Promise<Assignment[]> {
     const assignmentsRef = collection(db, ASSIGNMENTS_COLLECTION);
-    let q;
-
+    
     if (!userData) {
       return [];
     }
 
-    if (userData.isAdmin) {
-        q = query(assignmentsRef, orderBy("createdAt", "desc"));
-    } else {
-        q = query(assignmentsRef, where("academicYear", "in", ["الكل", userData.academicYear]), orderBy("createdAt", "desc"));
-    }
-    
     try {
-        const querySnapshot = await getDocs(q);
-        const assignments: Assignment[] = [];
-        querySnapshot.forEach((doc) => {
-            const data = doc.data();
-            assignments.push({ 
-                id: doc.id, 
-                ...data,
-                deadline: data.deadline?.toDate(),
-                createdAt: data.createdAt?.toDate(),
-            } as Assignment);
-        });
-        return assignments;
+        let finalAssignments: Assignment[] = [];
+
+        if (userData.isAdmin) {
+            const q = query(assignmentsRef, orderBy("createdAt", "desc"));
+            const querySnapshot = await getDocs(q);
+            querySnapshot.forEach((doc) => {
+                const data = doc.data();
+                finalAssignments.push({ 
+                    id: doc.id, 
+                    ...data,
+                    deadline: data.deadline?.toDate(),
+                    createdAt: data.createdAt?.toDate(),
+                } as Assignment);
+            });
+        } else {
+            // Query for specific academic year
+            const yearQuery = query(assignmentsRef, where("academicYear", "==", userData.academicYear));
+            const yearSnapshot = await getDocs(yearQuery);
+            yearSnapshot.forEach((doc) => {
+                const data = doc.data();
+                finalAssignments.push({ 
+                    id: doc.id, 
+                    ...data,
+                    deadline: data.deadline?.toDate(),
+                    createdAt: data.createdAt?.toDate(),
+                } as Assignment);
+            });
+
+            // Query for "All" academic year
+            const allQuery = query(assignmentsRef, where("academicYear", "==", "الكل"));
+            const allSnapshot = await getDocs(allQuery);
+            allSnapshot.forEach((doc) => {
+                const data = doc.data();
+                 // Avoid adding duplicates if a user is in a year that also gets "All"
+                if (!finalAssignments.some(a => a.id === doc.id)) {
+                    finalAssignments.push({ 
+                        id: doc.id, 
+                        ...data,
+                        deadline: data.deadline?.toDate(),
+                        createdAt: data.createdAt?.toDate(),
+                    } as Assignment);
+                }
+            });
+
+            // Sort combined results by creation date
+            finalAssignments.sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
+        }
+
+        return finalAssignments;
+
     } catch (serverError) {
         const permissionError = new FirestorePermissionError({
             path: assignmentsRef.path,
             operation: 'list',
         });
         errorEmitter.emit('permission-error', permissionError);
+        console.error("Firestore error in getAssignments:", serverError);
         return [];
     }
 }
