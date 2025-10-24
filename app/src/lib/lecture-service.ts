@@ -2,7 +2,7 @@
 
 import { db } from './firebase';
 import { collection, getDocs, doc, getDoc, addDoc, updateDoc, deleteDoc, writeBatch, query, where, serverTimestamp, orderBy } from 'firebase/firestore';
-import type { Lecture, LectureGroup, UserData, DevelopmentField, Assignment, AcademicYearOrAll } from './types';
+import type { Lecture, LectureGroup, UserData, DevelopmentField, Assignment } from './types';
 import { LECTURES as seedData, DEVELOPMENT_ROADMAPS as seedDevData } from './data';
 import { errorEmitter } from './error-emitter';
 import { FirestorePermissionError } from './errors';
