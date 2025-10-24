@@ -80,5 +80,3 @@ export type Assignment = {
     createdAt: Date; 
     deadline: Date;
 };
-
-    

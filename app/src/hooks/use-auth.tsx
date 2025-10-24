@@ -27,45 +27,44 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        setLoading(true);
         const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
-            if (currentUser) {
-                const userDocRef = doc(db, 'users', currentUser.uid);
-                const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
-                    setUser(currentUser);
-                    if (doc.exists()) {
-                        const data = doc.data();
-                        setUserData({
-                            uid: data.uid,
-                            displayName: data.displayName,
-                            email: data.email,
-                            photoURL: data.photoURL,
-                            academicYear: data.academicYear,
-                            earnedBadges: data.earnedBadges || [],
-                            isAdmin: data.isAdmin || false,
-                            isApproved: data.isApproved || false,
-                            createdAt: data.createdAt ? data.createdAt.toDate() : new Date(),
-                        });
-                    } else {
-                        setUserData(null);
-                    }
-                    setLoading(false);
-                }, (error) => {
-                    console.error("Firestore snapshot error:", error);
-                    setUser(currentUser);
-                    setUserData(null);
-                    setLoading(false);
-                });
-                return () => unsubscribeFirestore();
-            } else {
-                setUser(null);
-                setUserData(null);
-                setLoading(false);
-            }
+            setUser(currentUser);
+            setLoading(false); // Set loading to false once auth state is determined.
         });
 
         return () => unsubscribeAuth();
     }, []);
+
+    useEffect(() => {
+        if (user) {
+            const userDocRef = doc(db, 'users', user.uid);
+            const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
+                if (doc.exists()) {
+                    const data = doc.data();
+                    setUserData({
+                        uid: data.uid,
+                        displayName: data.displayName,
+                        email: data.email,
+                        photoURL: data.photoURL,
+                        academicYear: data.academicYear,
+                        earnedBadges: data.earnedBadges || [],
+                        isAdmin: data.isAdmin || false,
+                        isApproved: data.isApproved || false,
+                        createdAt: data.createdAt ? data.createdAt.toDate() : new Date(),
+                    });
+                } else {
+                    setUserData(null);
+                }
+            }, (error) => {
+                console.error("Firestore snapshot error:", error);
+                setUserData(null);
+            });
+
+            return () => unsubscribeFirestore();
+        } else {
+            setUserData(null);
+        }
+    }, [user]);
     
 
     const login = (email: string, pass: string) => {
