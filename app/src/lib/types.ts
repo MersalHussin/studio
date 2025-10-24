@@ -14,7 +14,7 @@ export type UserData = {
     displayName: string;
     email: string;
     photoURL?: string;
-    academicYear: AcademicYear;
+    academicYear: 'الأولى' | 'الثانية' | 'الثالثة' | 'الرابعة';
     earnedBadges: string[];
     isAdmin: boolean;
     isApproved: boolean;
