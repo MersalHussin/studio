@@ -28,6 +28,11 @@ export async function addNotification(notification: Omit<Notification, 'id' | 'c
 
 // Get notifications for a user in real-time
 export function getNotifications(userData: UserData, callback: (notifications: Notification[]) => void): () => void {
+    // If userData is not available (e.g., user is logged out), return an empty function.
+    if (!userData || !userData.academicYear) {
+        return () => {};
+    }
+
     const notificationsRef = collection(db, NOTIFICATIONS_COLLECTION);
     
     // Simplified query to avoid composite index issues. Filtering and sorting will happen on the client.
@@ -38,6 +43,7 @@ export function getNotifications(userData: UserData, callback: (notifications: N
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
         const notifications: Notification[] = [];
+        // Safely get user registration time, default to 0 if not present
         const userRegistrationTime = userData.createdAt ? userData.createdAt.getTime() : 0;
 
         querySnapshot.forEach((doc) => {
@@ -55,7 +61,7 @@ export function getNotifications(userData: UserData, callback: (notifications: N
         });
         
         // Client-side sorting
-        notifications.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+        notifications.sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
 
         callback(notifications);
     }, (serverError) => {

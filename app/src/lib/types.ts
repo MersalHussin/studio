@@ -18,7 +18,7 @@ export type UserData = {
     earnedBadges: string[];
     isAdmin: boolean;
     isApproved: boolean;
-    createdAt?: Date; // Added user registration timestamp
+    createdAt?: Date; // User registration timestamp
 };
 
 export type User = {
