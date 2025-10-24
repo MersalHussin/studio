@@ -35,15 +35,15 @@ export default function Home() {
     <div className="flex flex-col items-center">
       {/* Hero Section */}
       <section className="w-full bg-secondary py-20 md:py-32">
-        <div className="container mx-auto px-4 flex flex-col items-center text-center gap-8">
-          <div className="max-w-3xl">
+        <div className="container mx-auto px-4 grid md:grid-cols-2 gap-12 items-center">
+          <div className="text-center md:text-right">
             <h1 className="text-4xl md:text-6xl font-headline font-bold text-foreground mb-4">
               فارسي هب
             </h1>
-            <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-md mx-auto">
+            <p className="text-xl md:text-2xl text-muted-foreground mb-8">
               منصة تعليمية متكاملة لطلاب قسم اللغة الفارسية، توفر وصولاً سهلاً للمحاضرات، الاختبارات، وموارد التطوير الذاتي.
             </p>
-            <div className="flex justify-center gap-4">
+            <div className="flex justify-center md:justify-start gap-4">
               <Button asChild size="lg">
                 <Link href="/register">ابدأ الآن</Link>
               </Button>
@@ -52,7 +52,7 @@ export default function Home() {
               </Button>
             </div>
           </div>
-          <div className="flex justify-center w-full max-w-3xl">
+          <div className="flex justify-center md:justify-start">
              {heroImage && (
                <Image
                 src={heroImage.imageUrl}
