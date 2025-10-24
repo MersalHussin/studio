@@ -6,7 +6,7 @@ export type NavLink = {
   icon: React.ReactNode;
 };
 
-export type AcademicYear = 'الأولى' | 'الثانية' | 'الثالثة' | 'الرابعة';
+export type AcademicYear = 'الأولى' | 'الثانية' | 'الثالثة' | 'الرابعة' | 'الكل';
 export type Semester = 'الأول' | 'الثاني';
 
 export type UserData = {
@@ -18,6 +18,7 @@ export type UserData = {
     earnedBadges: string[];
     isAdmin: boolean;
     isApproved: boolean;
+    createdAt: Date; // User registration timestamp
 };
 
 export type User = {
@@ -80,7 +81,7 @@ export type Assignment = {
 };
 
 // Types for Notifications
-export type NotificationType = 'lecture' | 'assignment';
+export type NotificationType = 'lecture' | 'assignment' | 'general';
 
 export type Notification = {
     id: string;
@@ -90,4 +91,5 @@ export type Notification = {
     href: string;
     createdAt: Date;
     isRead: boolean;
+    readBy?: string[]; // Array of user IDs who have read it
 };
