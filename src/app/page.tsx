@@ -22,7 +22,7 @@ const features = [
     icon: <Sparkles className="w-10 h-10 text-primary" />,
   },
   {
-    title: 'سوق العمل',
+    title: 'تكليفات',
     description: 'استكشف الفرص الوظيفية المتاحة لمتخصصي اللغة الفارسية.',
     icon: <Briefcase className="w-10 h-10 text-primary" />,
   },

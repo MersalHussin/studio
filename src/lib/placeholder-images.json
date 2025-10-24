@@ -2,56 +2,56 @@
   "placeholderImages": [
     {
       "id": "hero-1",
-      "description": "A vibrant classroom setting with students engaged in learning.",
-      "imageUrl": "https://picsum.photos/seed/farsi-hero/600/400",
-      "imageHint": "classroom learning"
+      "description": "Elegant Persian calligraphy art.",
+      "imageUrl": "https://i.suar.me/avGVK/l",
+      "imageHint": "persian calligraphy"
     },
     {
       "id": "lecture-1",
       "description": "An open book with intricate Persian calligraphy.",
-      "imageUrl": "https://picsum.photos/seed/lecture-1/400/250",
+      "imageUrl": "https://images.unsplash.com/photo-1758789870370-a8a323b1b19c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxwZXJzaWFuJTIwY2FsbGlncmFwaHl8ZW58MHx8fHwxNzYxMzMxNTY5fDA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "persian calligraphy"
     },
     {
       "id": "lecture-2",
       "description": "A historical Persian manuscript.",
-      "imageUrl": "https://picsum.photos/seed/lecture-2/400/250",
+      "imageUrl": "https://images.unsplash.com/photo-1581345331973-fc6247cd5ece?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxwZXJzaWFuJTIwbWFudXNjcmlwdHxlbnwwfHx8fDE3NjEzMzE1Njl8MA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "persian manuscript"
     },
     {
       "id": "lecture-3",
       "description": "A modern library with shelves of books.",
-      "imageUrl": "https://picsum.photos/seed/lecture-3/400/250",
+      "imageUrl": "https://images.unsplash.com/photo-1485322551133-3a4c27a9d925?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxsaWJyYXJ5JTIwYm9va3N8ZW58MHx8fHwxNzYxMzI0NDc2fDA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "library books"
     },
     {
       "id": "lecture-4",
       "description": "A person writing notes in a notebook.",
-      "imageUrl": "https://picsum.photos/seed/lecture-4/400/250",
+      "imageUrl": "https://images.unsplash.com/photo-1588338949207-cbe369b3af86?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHx3cml0aW5nJTIwbm90ZXN8ZW58MHx8fHwxNzYxMjgzMjg2fDA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "writing notes"
     },
     {
       "id": "lecture-5",
       "description": "A collection of old maps and scrolls.",
-      "imageUrl": "https://picsum.photos/seed/lecture-5/400/250",
+      "imageUrl": "https://images.unsplash.com/photo-1544830826-4ccc3bf5ceb1?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxvbGQlMjBtYXBzfGVufDB8fHx8MTc2MTMzMTU2OXww&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "old maps"
     },
     {
       "id": "article-1",
       "description": "A person working on a laptop in a cafe.",
-      "imageUrl": "https://picsum.photos/seed/article-1/400/250",
+      "imageUrl": "https://images.unsplash.com/photo-1612831455359-970e23a1e4e9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxyZW1vdGUlMjB3b3JrfGVufDB8fHx8MTc2MTI0NTg1OHww&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "remote work"
     },
     {
       "id": "article-2",
       "description": "A group of people collaborating in a modern office.",
-      "imageUrl": "https://picsum.photos/seed/article-2/400/250",
+      "imageUrl": "https://images.unsplash.com/photo-1531545514256-b1400bc00f31?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHx0ZWFtJTIwY29sbGFib3JhdGlvbnxlbnwwfHx8fDE3NjEzMDQ5Mjh8MA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "team collaboration"
     },
     {
       "id": "article-3",
       "description": "A graduation cap and diploma.",
-      "imageUrl": "https://picsum.photos/seed/article-3/400/250",
+      "imageUrl": "https://images.unsplash.com/photo-1606660956148-5291deb68185?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxncmFkdWF0aW9uJTIwc3VjY2Vzc3xlbnwwfHx8fDE3NjEzMzE1Njl8MA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "graduation success"
     }
   ]
