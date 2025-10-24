@@ -27,7 +27,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+        const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
             if (currentUser) {
                 const userDocRef = doc(db, 'users', currentUser.uid);
                 const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
@@ -42,13 +42,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                             earnedBadges: data.earnedBadges || [],
                             isAdmin: data.isAdmin || false,
                             isApproved: data.isApproved || false,
-                            // CRITICAL FIX: Safely handle timestamp conversion
                             createdAt: data.createdAt ? data.createdAt.toDate() : new Date(),
                         };
                         setUserData(fullUserData);
-                        setUser(currentUser); // Set user only after userData is ready
+                        setUser(currentUser);
                     } else {
-                        // User exists in auth but not in Firestore. Log them out.
                         setUserData(null);
                         setUser(null);
                     }
@@ -62,14 +60,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
                 return () => unsubscribeFirestore();
             } else {
-                // No user is signed in.
                 setUser(null);
                 setUserData(null);
                 setLoading(false);
             }
         });
 
-        return () => unsubscribe();
+        return () => unsubscribeAuth();
     }, []);
     
 

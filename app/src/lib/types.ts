@@ -18,7 +18,7 @@ export type UserData = {
     earnedBadges: string[];
     isAdmin: boolean;
     isApproved: boolean;
-    createdAt?: Date; // Make createdAt optional to prevent crash on new user creation
+    createdAt?: Date;
 };
 
 export type User = {
@@ -78,4 +78,17 @@ export type Assignment = {
     assignmentType: AssignmentType;
     createdAt?: Date; 
     deadline: Date;
+};
+
+// Types for Notifications
+export type NotificationType = 'lecture' | 'assignment' | 'general';
+
+export type Notification = {
+    id: string;
+    title: string;
+    type: NotificationType;
+    academicYear: AcademicYearOrAll;
+    href: string;
+    createdAt: Date;
+    isRead: boolean;
 };
