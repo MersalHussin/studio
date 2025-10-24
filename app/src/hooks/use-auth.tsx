@@ -42,6 +42,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                             createdAt: data.createdAt ? data.createdAt.toDate() : undefined,
                         } as UserData);
                     } else {
+                        // This case can happen if the user doc is deleted but they are still authenticated
                         setUserData(null);
                     }
                     setLoading(false);
@@ -54,7 +55,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 // Return the cleanup function for the Firestore listener
                 return () => unsubscribeFirestore();
             } else {
-                // User is signed out, clear their data.
+                // User is signed out, clear their data and stop loading.
                 setUserData(null);
                 setLoading(false);
             }
@@ -112,8 +113,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return signOut(auth);
     };
 
+    const value = { user, userData, loading, login, register, logout, updateUserPhoto };
+
     return (
-        <AuthContext.Provider value={{ user, userData, loading, login, register, logout, updateUserPhoto }}>
+        <AuthContext.Provider value={value}>
             <FirebaseErrorListener />
             {loading ? (
                 <div className="flex justify-center items-center h-screen">

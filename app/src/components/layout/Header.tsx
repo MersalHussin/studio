@@ -33,8 +33,8 @@ function NotificationsBell() {
     const [isOpen, setIsOpen] = useState(false);
 
     useEffect(() => {
+        // Ensure both user and userData are fully loaded before fetching notifications
         if (user && userData) {
-            // Pass the user's registration date to filter notifications
             const unsubscribe = getNotifications(userData, (newNotifications) => {
                 setNotifications(newNotifications);
                 setUnreadCount(newNotifications.filter(n => !n.isRead).length);
@@ -50,11 +50,11 @@ function NotificationsBell() {
             if (user) {
                 await markNotificationsAsRead(user.uid);
             }
-            setUnreadCount(0);
         }
     };
     
     // Do not render this component if there is no user data
+    // This is a crucial guard against running hooks with null data.
     if (!userData) {
         return null;
     }
@@ -168,9 +168,9 @@ export function Header() {
         </div>
         
         <div className="flex items-center gap-2 ms-auto">
-          {user && userData ? (
+          {user ? (
             <>
-             <NotificationsBell />
+             {userData && <NotificationsBell />}
              <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
