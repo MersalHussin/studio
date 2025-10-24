@@ -28,13 +28,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-            setUser(currentUser);
             if (currentUser) {
                 const userDocRef = doc(db, 'users', currentUser.uid);
                 const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
                     if (doc.exists()) {
                         const data = doc.data();
-                        setUserData({
+                        const fullUserData: UserData = {
                             uid: data.uid,
                             displayName: data.displayName,
                             email: data.email,
@@ -45,19 +44,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                             isApproved: data.isApproved || false,
                             // CRITICAL FIX: Safely handle timestamp conversion
                             createdAt: data.createdAt ? data.createdAt.toDate() : new Date(),
-                        });
+                        };
+                        setUserData(fullUserData);
+                        setUser(currentUser); // Set user only after userData is ready
                     } else {
+                        // User exists in auth but not in Firestore. Log them out.
                         setUserData(null);
+                        setUser(null);
                     }
                     setLoading(false);
                 }, (error) => {
                     console.error("Firestore snapshot error:", error);
                     setUserData(null);
+                    setUser(null);
                     setLoading(false);
                 });
 
                 return () => unsubscribeFirestore();
             } else {
+                // No user is signed in.
+                setUser(null);
                 setUserData(null);
                 setLoading(false);
             }
