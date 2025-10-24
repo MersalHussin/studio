@@ -30,11 +30,10 @@ export async function addNotification(notification: Omit<Notification, 'id' | 'c
 export function getNotifications(userData: UserData, callback: (notifications: Notification[]) => void): () => void {
     const notificationsRef = collection(db, NOTIFICATIONS_COLLECTION);
     
-    // Simplified query to avoid composite index issues. Filtering by user's registration date will happen on the client.
+    // Simplified query to avoid composite index issues. Filtering and sorting will happen on the client.
     const q = query(
         notificationsRef,
-        where("academicYear", "==", userData.academicYear),
-        orderBy("createdAt", "desc")
+        where("academicYear", "==", userData.academicYear)
     );
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
@@ -55,8 +54,8 @@ export function getNotifications(userData: UserData, callback: (notifications: N
             }
         });
         
-        // Sorting is already handled by the query's orderBy, but we can ensure it again if needed.
-        // notifications.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+        // Client-side sorting
+        notifications.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
         callback(notifications);
     }, (serverError) => {

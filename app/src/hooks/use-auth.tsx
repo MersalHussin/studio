@@ -1,3 +1,4 @@
+
 "use client"
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User as FirebaseUser, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile } from 'firebase/auth';
@@ -45,7 +46,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     const data = doc.data();
                     setUserData({
                         ...data,
-                        createdAt: data.createdAt?.toDate(),
+                        createdAt: data.createdAt ? data.createdAt.toDate() : undefined,
                     } as UserData);
                 } else {
                     setUserData(null);
