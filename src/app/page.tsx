@@ -41,7 +41,7 @@ export default function Home() {
               فارسي هب
             </h1>
             <p className="text-xl md:text-2xl text-muted-foreground mb-8">
-              منصة تعليمية متكاملة لطلاب قسم اللغة الفارسية، توفر وصولاً سهلاً للمحاضرات، الاختبارات، وموارد التطوير الذاتي.
+              منصة تعليمية متكاملة لطلاب قسم اللغة الفارسية، للمحاضرات، الاختبارات، وموارد التطوير الذاتي.
             </p>
             <div className="flex justify-center md:justify-start gap-4">
               <Button asChild size="lg">
