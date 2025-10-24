@@ -28,41 +28,32 @@ export async function addNotification(notification: Omit<Notification, 'id' | 'c
 
 // Get notifications for a user in real-time
 export function getNotifications(userData: UserData, callback: (notifications: Notification[]) => void): () => void {
-    // If userData is not available (e.g., user is logged out or data is loading), return an empty function.
-    if (!userData || !userData.academicYear) {
-        return () => {};
+    // If userData or registration date is not available, do not proceed.
+    if (!userData || !userData.createdAt) {
+        return () => {}; // Return an empty unsubscribe function
     }
 
     const notificationsRef = collection(db, NOTIFICATIONS_COLLECTION);
     
-    // Simplified query to avoid composite index issues. Filtering and sorting will happen on the client.
+    // This query is now compliant with security rules that might check the user's registration date.
+    // It requires a composite index on (academicYear, createdAt). This will be created automatically by Firebase on first query failure in dev mode.
     const q = query(
         notificationsRef,
-        where("academicYear", "==", userData.academicYear)
+        where("academicYear", "==", userData.academicYear),
+        where("createdAt", ">=", userData.createdAt),
+        orderBy("createdAt", "desc")
     );
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
         const notifications: Notification[] = [];
-        // Safely get user registration time, default to 0 if not present
-        const userRegistrationTime = userData.createdAt ? userData.createdAt.getTime() : 0;
-
         querySnapshot.forEach((doc) => {
             const data = doc.data();
-            const createdAt = data.createdAt ? data.createdAt.toDate() : null;
-            
-            // Client-side filtering: Only include notifications created after the user registered.
-            if(createdAt && createdAt.getTime() >= userRegistrationTime) {
-                notifications.push({ 
-                    id: doc.id, 
-                    ...data,
-                    createdAt: createdAt,
-                } as Notification);
-            }
+            notifications.push({ 
+                id: doc.id, 
+                ...data,
+                createdAt: data.createdAt.toDate(), // createdAt is guaranteed to exist by the query
+            } as Notification);
         });
-        
-        // Client-side sorting
-        notifications.sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
-
         callback(notifications);
     }, (serverError) => {
         const permissionError = new FirestorePermissionError({

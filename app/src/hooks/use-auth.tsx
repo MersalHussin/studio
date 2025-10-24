@@ -27,46 +27,40 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        setLoading(true);
-        // This subscription listens for changes to the user's authentication state.
         const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
             setUser(currentUser);
-    
-            // If the user logs out, clear their data and stop loading.
-            if (!currentUser) {
-                setUserData(null);
-                setLoading(false);
-                return;
-            }
-    
-            // If a user is logged in, set up a real-time listener for their data.
-            const userDocRef = doc(db, 'users', currentUser.uid);
-            const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
-                if (doc.exists()) {
-                    const data = doc.data();
-                    setUserData({
-                        ...data,
-                        createdAt: data.createdAt ? data.createdAt.toDate() : undefined,
-                    } as UserData);
-                } else {
-                    // This case can happen if the user record is deleted from Firestore
-                    // but they are still authenticated.
+            
+            if (currentUser) {
+                // User is signed in, set up a real-time listener for their data.
+                const userDocRef = doc(db, 'users', currentUser.uid);
+                const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
+                    if (doc.exists()) {
+                        const data = doc.data();
+                        setUserData({
+                            ...data,
+                            // Safely convert timestamp to Date, if it exists
+                            createdAt: data.createdAt ? data.createdAt.toDate() : undefined,
+                        } as UserData);
+                    } else {
+                        setUserData(null);
+                    }
+                    setLoading(false);
+                }, (error) => {
+                    console.error("Firestore snapshot error:", error);
                     setUserData(null);
-                }
-                setLoading(false); // Stop loading once user data is fetched or confirmed non-existent.
-            }, (error) => {
-                console.error("Firestore snapshot error:", error);
+                    setLoading(false);
+                });
+                
+                // Return the cleanup function for the Firestore listener
+                return () => unsubscribeFirestore();
+            } else {
+                // User is signed out, clear their data.
                 setUserData(null);
                 setLoading(false);
-            });
-    
-            // Return a cleanup function for the Firestore listener.
-            // This is crucial to prevent memory leaks when the component unmounts
-            // or the user changes.
-            return () => unsubscribeFirestore();
+            }
         });
-    
-        // Return the main cleanup function for the authentication listener.
+
+        // Return the main cleanup function for the auth listener
         return () => unsubscribeAuth();
     }, []);
     
