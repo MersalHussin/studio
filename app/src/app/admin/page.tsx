@@ -39,7 +39,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { LectureGroup, UserData, DevelopmentField, RoadmapLink, Assignment, AssignmentType } from "@/lib/types";
+import { LectureGroup, UserData, DevelopmentField, RoadmapLink, Assignment, AssignmentType, AcademicYear, AcademicYearOrAll } from "@/lib/types";
 import { PlusCircle, Edit, Trash2, Loader2, BookCopy, GripVertical, FileQuestion, Users, CheckCircle, XCircle, Sparkles, PencilRuler, CalendarIcon } from "lucide-react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -170,7 +170,7 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
                         <FormItem>
                             <FormLabel>الفرقة</FormLabel>
                             <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                            <SelectContent>{ACADEMIC_YEARS.filter(y => y !== 'الكل').map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent></Select>
+                            <SelectContent>{ACADEMIC_YEARS.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent></Select>
                             <FormMessage />
                         </FormItem>
                     )} />
@@ -641,7 +641,7 @@ function AssignmentForm({ assignment, onSave, closeDialog }: { assignment?: Assi
             const assignmentData = {
                 ...values,
                 deadline: values.deadline,
-            };
+            } as Omit<Assignment, 'id'| 'createdAt'>;
 
             if (assignment?.id) {
                 await updateAssignment({ ...assignmentData, id: assignment.id, createdAt: assignment.createdAt });
@@ -657,6 +657,7 @@ function AssignmentForm({ assignment, onSave, closeDialog }: { assignment?: Assi
             toast({ title: "حدث خطأ", description: "لم نتمكن من حفظ التكليف.", variant: "destructive" });
         }
     }
+    const years: AcademicYearOrAll[] = [...ACADEMIC_YEARS, "الكل"];
 
     return (
         <Form {...form}>
@@ -677,7 +678,7 @@ function AssignmentForm({ assignment, onSave, closeDialog }: { assignment?: Assi
                             <FormItem>
                                 <FormLabel>الفرقة الدراسية</FormLabel>
                                 <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                                <SelectContent>{ACADEMIC_YEARS.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent></Select>
+                                <SelectContent>{years.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent></Select>
                                 <FormMessage />
                             </FormItem>
                         )} />

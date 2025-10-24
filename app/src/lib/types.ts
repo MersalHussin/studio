@@ -6,7 +6,8 @@ export type NavLink = {
   icon: React.ReactNode;
 };
 
-export type AcademicYear = 'الأولى' | 'الثانية' | 'الثالثة' | 'الرابعة' | 'الكل';
+export type AcademicYear = 'الأولى' | 'الثانية' | 'الثالثة' | 'الرابعة';
+export type AcademicYearOrAll = AcademicYear | 'الكل';
 export type Semester = 'الأول' | 'الثاني';
 
 export type UserData = {
@@ -14,7 +15,7 @@ export type UserData = {
     displayName: string;
     email: string;
     photoURL?: string;
-    academicYear: 'الأولى' | 'الثانية' | 'الثالثة' | 'الرابعة';
+    academicYear: AcademicYear;
     earnedBadges: string[];
     isAdmin: boolean;
     isApproved: boolean;
@@ -47,7 +48,7 @@ export type Lecture = {
 export type LectureGroup = {
   id?: string;
   mainTitle: string;
-  academicYear: 'الأولى' | 'الثانية' | 'الثالثة' | 'الرابعة';
+  academicYear: AcademicYear;
   semester: Semester;
   lectures: Lecture[];
 }
@@ -74,7 +75,7 @@ export type Assignment = {
     id: string;
     title: string;
     description: string;
-    academicYear: AcademicYear;
+    academicYear: AcademicYearOrAll;
     assignmentType: AssignmentType;
     createdAt: Date; 
     deadline: Date;
