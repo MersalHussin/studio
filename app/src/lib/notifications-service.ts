@@ -1,4 +1,5 @@
 
+
 import { db } from './firebase';
 import { collection, addDoc, serverTimestamp, query, where, orderBy, onSnapshot, getDocs, writeBatch, doc, updateDoc, getDoc } from 'firebase/firestore';
 import type { UserData, Notification } from './types';
@@ -83,15 +84,11 @@ export async function markNotificationsAsRead(userId: string, notificationIds: s
             if (notificationSnap.exists()) {
                 const readBy = notificationSnap.data().readBy || [];
                 if (!readBy.includes(userId)) {
-                    // This update might fail if security rules don't allow it.
-                    // A robust solution would use a Cloud Function.
-                    // For this app's scale, we attempt a client-side update.
                     await updateDoc(notificationRef, { readBy: [...readBy, userId] });
                 }
             }
         } catch (error) {
             console.error(`Failed to mark notification ${notificationId} as read`, error);
-            // Don't throw, just log the error to avoid crashing the app
         }
     }
 }

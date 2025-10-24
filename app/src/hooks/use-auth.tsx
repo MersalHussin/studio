@@ -32,7 +32,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             if (currentUser) {
                 const userDocRef = doc(db, 'users', currentUser.uid);
                 const unsubscribeFirestore = onSnapshot(userDocRef, (doc) => {
-                    setUser(currentUser); // Set user only after we get firestore data
+                    setUser(currentUser);
                     if (doc.exists()) {
                         const data = doc.data();
                         setUserData({
@@ -97,10 +97,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (!currentUser) throw new Error("No user is signed in.");
     
         try {
-            // Update profile in Firebase Auth
             await updateProfile(currentUser, { photoURL });
-    
-            // Update photoURL in Firestore
             const userDocRef = doc(db, "users", currentUser.uid);
             await firestoreUpdateDoc(userDocRef, { photoURL });
     

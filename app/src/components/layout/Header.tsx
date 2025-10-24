@@ -45,7 +45,11 @@ function NotificationsBell() {
     const handleOpenChange = async (open: boolean) => {
         setIsOpen(open);
         if (!open && unreadCount > 0 && user) {
-            await markNotificationsAsRead(user.uid, notifications.map(n => n.id));
+            // Get only the unread notification IDs to mark as read
+            const unreadIds = notifications.filter(n => !n.isRead).map(n => n.id);
+            if(unreadIds.length > 0) {
+               await markNotificationsAsRead(user.uid, unreadIds);
+            }
         }
     };
     

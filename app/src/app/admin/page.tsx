@@ -78,7 +78,7 @@ const lectureSchema = z.object({
 
 const lectureGroupSchema = z.object({
     mainTitle: z.string().min(1, "العنوان الرئيسي مطلوب"),
-    academicYear: z.string().min(1, "الفرقة الدراسية مطلوبة"),
+    academicYear: z.enum(['الأولى', 'الثانية', 'الثالثة', 'الرابعة']),
     semester: z.string().min(1, "الفصل الدراسي مطلوب"),
     lectures: z.array(lectureSchema).default([])
 });
@@ -177,7 +177,7 @@ function LectureGroupForm({ group, onSave, closeDialog }: { group?: LectureGroup
                         <FormItem>
                             <FormLabel>الفرقة</FormLabel>
                             <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                            <SelectContent>{ACADEMIC_YEARS.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent></Select>
+                            <SelectContent>{ACADEMIC_YEARS.filter(y => y !== 'الكل').map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent></Select>
                             <FormMessage />
                         </FormItem>
                     )} />
@@ -858,7 +858,7 @@ function NotificationForm({ onSave, closeDialog }: { onSave: () => void, closeDi
                                 <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                                 <SelectContent>
                                     <SelectItem value="الكل">الكل</SelectItem>
-                                    {ACADEMIC_YEARS.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}
+                                    {ACADEMIC_YEARS.filter(y => y !== 'الكل').map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                             <FormMessage />
@@ -946,7 +946,7 @@ function NotificationsManagement() {
                                     <TableCell>{notification.href}</TableCell>
                                     <TableCell>{notification.createdAt ? format(notification.createdAt, 'yyyy/MM/dd') : 'N/A'}</TableCell>
                                     <TableCell>
-                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => handleDelete(notification.id)}>
+                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => notification.id && handleDelete(notification.id)}>
                                             <Trash2 className="h-4 w-4" />
                                         </Button>
                                     </TableCell>

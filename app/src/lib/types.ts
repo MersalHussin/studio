@@ -47,7 +47,7 @@ export type Lecture = {
 export type LectureGroup = {
   id?: string;
   mainTitle: string;
-  academicYear: AcademicYear;
+  academicYear: 'الأولى' | 'الثانية' | 'الثالثة' | 'الرابعة';
   semester: Semester;
   lectures: Lecture[];
 }
@@ -93,3 +93,4 @@ export type Notification = {
     isRead: boolean;
     readBy?: string[]; // Array of user IDs who have read it
 };
+
